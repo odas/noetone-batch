@@ -10,6 +10,7 @@ __pycache__/
 .DS_Store
 
 # Runtime data — user's personal library, regenerable or private
+backups/
 reader.db
 reader.db-wal
 reader.db-shm
