@@ -35,7 +35,8 @@ even if a file there says it's recent — see `docs/PROVENANCE.md`.
 Any design note, decision record, or status assessment produced during a
 session gets written into this repo's `docs/` before the session ends.
 (`DESIGN_tts_batching.md` spent a month lost because it was saved loose in
-`~/research/`; `POSITIONING.md` is still lost to chat history.)
+`~/research/`; `POSITIONING.md` spent a month "lost" because its name didn't
+say what it was — it's `docs/honest-pitch.md` now. Name docs by contents.)
 
 ## Invariants — do not break these
 
