@@ -31,10 +31,11 @@ declares what it OWNS and what it does NOT own.
 (messy notes archive). Never treat their code or status claims as current,
 even if a file there says it's recent — see `docs/PROVENANCE.md`.
 
-**Decisions made in chat must land on disk.** Any design note, decision record,
-or status assessment produced during a session gets written into `docs/` before
-the session ends. Two important docs were already lost to chat history
-(`DESIGN_tts_batching.md`, `POSITIONING.md`) — don't add a third.
+**Decisions made in chat must land on disk — in `docs/`, not loose files.**
+Any design note, decision record, or status assessment produced during a
+session gets written into this repo's `docs/` before the session ends.
+(`DESIGN_tts_batching.md` spent a month lost because it was saved loose in
+`~/research/`; `POSITIONING.md` is still lost to chat history.)
 
 ## Invariants — do not break these
 
