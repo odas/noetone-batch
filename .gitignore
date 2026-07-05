@@ -16,4 +16,5 @@ reader.db-wal
 reader.db-shm
 reader.log
 audio/
+audio-archive/
 inbox/
