@@ -24,6 +24,17 @@ declares what it OWNS and what it does NOT own.
 | UI (single-page player) | `templates/index.html` | |
 | Current state, known issues, doc debt | `docs/STATUS.md` | |
 | Past bugs + why fixes look the way they do | `fixes.md` | Check before "fixing" resilience code |
+| Project history, old folders, why it exists | `docs/PROVENANCE.md` | |
+
+**Source of truth:** THIS folder (`noetone-batch`). Two older folders exist —
+`~/dev/noetone-old` (the stale GitHub clone) and `~/research/P-noetone_old`
+(messy notes archive). Never treat their code or status claims as current,
+even if a file there says it's recent — see `docs/PROVENANCE.md`.
+
+**Decisions made in chat must land on disk.** Any design note, decision record,
+or status assessment produced during a session gets written into `docs/` before
+the session ends. Two important docs were already lost to chat history
+(`DESIGN_tts_batching.md`, `POSITIONING.md`) — don't add a third.
 
 ## Invariants — do not break these
 
