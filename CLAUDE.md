@@ -77,6 +77,21 @@ Before declaring any feature or fix complete:
 If you changed code and none of 1–4 needed an edit, say so explicitly — don't
 just skip silently.
 
+## How to verify a change (proven 2026-07-05)
+
+1. `pgrep -f app.py` — make sure no instance is already running.
+2. `.venv/bin/python app.py` (background), wait ~4s, open localhost:5003.
+3. Exercise the changed path. Useful probes:
+   - `curl -s localhost:5003/books` — library JSON
+   - `curl -s -D - -o /dev/null localhost:5003/books/<id>/pages/<n>/audio`
+     — expect 200 + audio/wav|mpeg; legacy/cached audio must NOT increment
+     usage
+   - `curl -s localhost:5003/api/usage` — Gemini call counts (quota guard:
+     confirm cached paths show 0 new calls)
+4. Check `reader.log` for new WARNINGs/ERRORs, then kill the app process.
+5. Never verify against the free-tier API more than necessary — every real
+   TTS call burns 1/10 of a model's daily quota.
+
 ## Git discipline
 
 - One commit per working change, made after verifying the app still runs.
