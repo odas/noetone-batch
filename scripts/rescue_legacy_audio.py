@@ -213,9 +213,14 @@ def check_alignment(base: Variant, other: Variant) -> tuple[bool, float, int]:
     """Can `other`'s audio be stitched onto `base`'s pagination?
     Compares text of shared pages, prioritizing other's audio-bearing pages.
     Returns (ok, min_similarity, pages_compared)."""
+    # Prefer substantial pages: front matter (covers, TOC, near-empty pages)
+    # OCRs inconsistently between runs and produced a false SEPARATE verdict
+    # for the 299p Sphere variant (fixed 2026-07-05 — see fixes.md).
     shared = sorted(set(other.pages_text) & set(base.pages_text),
                     key=lambda n: (n not in other.wav, n))
-    sample = shared[:SAMPLE_PAGES]
+    substantial = [n for n in shared
+                   if min(len(base.pages_text[n]), len(other.pages_text[n])) >= 400]
+    sample = (substantial or shared)[:SAMPLE_PAGES]
     if not sample:
         return False, 0.0, 0
     min_sim = 1.0
@@ -421,8 +426,13 @@ def main():
                     help="group key to skip entirely (see report headings)")
     ap.add_argument("--separate", action="append", default=[], metavar="GROUP",
                     help="import this group's variants separately (no stitch)")
+    ap.add_argument("--rename", action="append", default=[],
+                    metavar="GROUP=TITLE",
+                    help="import a group under a corrected title, e.g. "
+                         '--rename "test=I, Robot"')
     args = ap.parse_args()
     skip, separate = set(args.skip), set(args.separate)
+    renames = dict(r.split("=", 1) for r in args.rename)
 
     variants, notes = collect_variants()
     plans = [GroupPlan(g) for g in group_variants(variants)]
@@ -452,7 +462,7 @@ def main():
         for v, own_wav in todo:
             if own_wav is None:                       # base + stitched
                 cov = plan.coverage()
-                title = plan.base.title
+                title = renames.get(plan.key, plan.base.title)
             else:                                     # standalone variant
                 if not own_wav:
                     continue

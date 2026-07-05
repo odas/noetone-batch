@@ -1,7 +1,24 @@
 # Fixes & Improvements Backlog
 
-Last updated: 11 June 2026
+Last updated: 5 July 2026
 Rule: Understand the system fully before changing anything. Fix real issues, not symptoms.
+
+---
+
+## Session 5 July 2026 — Legacy audio rescue (scripts/rescue_legacy_audio.py)
+
+One-off migration of cached Gemini TTS audio from the old folders into this
+library via the legacy per-page path (no app changes). Full record:
+`docs/legacy-audio-map.md`.
+
+**Variant-alignment sampling bug** — the report's stitch/separate check
+sampled a variant's *earliest* audio-bearing shared pages, which for books is
+front matter (covers, TOC, near-blank pages) that OCRs inconsistently between
+runs. The 299p Sphere ingest scored 0.00 against the 388p base despite
+identical body text (p.17+ near-identical) and was wrongly imported as a
+separate book. ✅ FIXED — sampling now prefers pages where both sides have
+≥400 chars; the mis-split book was merged by per-page text comparison
+(attach only at sim ≥0.9, 8 pages gained) and the duplicate row deleted.
 
 ---
 
