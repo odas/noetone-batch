@@ -1,0 +1,83 @@
+# Noëtone — project rules for AI assistants
+
+Local Flask app: drop a PDF/image/text file in `inbox/`, get an audiobook.
+Free-tier Gemini API (OCR + TTS) with heavy rate limits — the resilience layer
+(retry/backoff/circuit-breaker/batching) is the heart of the project. Single
+user, local machine, not a hosted service.
+
+## Read only what you need (module registry)
+
+Do NOT read the whole codebase for a task. Route by this table, read only the
+listed file(s), and follow each file's own header docstring — every module
+declares what it OWNS and what it does NOT own.
+
+| Task touches… | Read/edit | Never put this logic elsewhere |
+|---|---|---|
+| Tuneable values, model names, limits, prompts | `config.py` | Tuneables live ONLY here; secrets only in `.env` |
+| Gemini error meaning (quota vs RPM vs transient) | `pipeline.py` → `classify_api_error()` | The single point of truth for error classification |
+| Ingestion flow, retries, circuit breaker, batch assembly | `pipeline.py` | |
+| Text extraction (pdfplumber / Gemini OCR / Tesseract) | `ocr.py` | |
+| Speech synthesis, model cascade, audio caching | `tts.py` | |
+| SQLite schema, migrations, all queries | `db.py` | No SQL outside db.py |
+| HTTP routes, logging setup, startup | `app.py` | |
+| Inbox folder watching | `watcher.py` | No OCR/DB/retry logic here |
+| UI (single-page player) | `templates/index.html` | |
+| Current state, known issues, doc debt | `docs/STATUS.md` | |
+| Past bugs + why fixes look the way they do | `fixes.md` | Check before "fixing" resilience code |
+
+## Invariants — do not break these
+
+- **Circuit breaker is quota-only.** Transient/network errors must never open it.
+- **gTTS never fires on transient/RPM errors.** Only on explicit request or
+  confirmed daily exhaustion of every Gemini model. A blip must not silently
+  downgrade voice quality.
+- **Batches are never deleted, only status-reset** (`db.reset_batch`). The only
+  batch-deletion path is book deletion cascading via FK.
+- **One batch = one TTS call.** `assign_batches()` only touches pages with
+  `batch_id IS NULL` — that's what makes resume-after-quota safe. Keep it so.
+- **TTS responses are positively confirmed** (`_validate_audio`) before storage.
+  Don't replace confirm-good with catch-known-bad-shapes.
+- Gemini model names and free-tier limits change often. Before suggesting a
+  model or limit change, check the current date and verify against current
+  Google docs — then update `config.py` (and `classify_api_error` if error
+  formats changed), nowhere else. Per-model limits are per-model: never sum
+  them into one bigger number.
+
+## Environment & dependencies
+
+- Python venv is project-local `.venv`. Never global/system pip.
+- Any new dependency goes into `requirements.txt` with a one-line comment,
+  same style as the existing entries.
+- Use `google-genai` (NOT the deprecated `google-generativeai`).
+
+## Definition of done — docs (OD forgets this; you must not)
+
+Before declaring any feature or fix complete:
+
+1. **`docs/STATUS.md`** — always update: what changed, new known issues,
+   bump the "Last updated" date.
+2. **`fixes.md`** — add an entry for any bug fixed (what broke, why, the fix).
+3. **`README.md`** — only if setup steps, features, or limits changed.
+4. **`HOW_TO_USE.md`** — only if the day-to-day workflow changed.
+5. **Commit** the change (see below).
+
+If you changed code and none of 1–4 needed an edit, say so explicitly — don't
+just skip silently.
+
+## Git discipline
+
+- One commit per working change, made after verifying the app still runs.
+- Message: short imperative summary line; body only if the "why" isn't obvious.
+- Never commit `.env`, `reader.db`, `reader.log`, `audio/`, `inbox/`
+  (`.gitignore` enforces this — don't weaken it).
+- Don't push or add remotes unless OD asks.
+
+## Working with OD on this repo
+
+- README.md, HOW_TO_USE.md, and the long notes in `config.py`'s docstring are
+  OD's voice. Propose prose edits and let OD decide — never silently rewrite.
+  Factual corrections (a wrong port, a dead link) are fine; say what you changed.
+- For small code changes, point to specific file:line locations rather than
+  regenerating whole files.
+- Prefer simple, rugged, functional over clever. This app's scale is one user,
+  one machine — don't add infrastructure it doesn't need.

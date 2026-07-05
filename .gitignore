@@ -1,0 +1,18 @@
+# Secrets — never commit
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Runtime data — user's personal library, regenerable or private
+reader.db
+reader.db-wal
+reader.db-shm
+reader.log
+audio/
+inbox/
