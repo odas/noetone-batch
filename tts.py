@@ -385,6 +385,7 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
     with lock:
         # Re-check inside the lock — another thread may have finished it.
         batch = db.get_batch(batch_id)
+        batch_label = f"Batch {batch['batch_index'] + 1}"
 
         if batch["status"] == "done" and batch["audio_path"]:
             path = Path(batch["audio_path"])
@@ -395,9 +396,9 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
             log.info("[tts] Batch %d audio missing on disk — resetting for "
                      "re-synthesis", batch_id)
             db.add_trace(batch["book_id"], "tts",
-                         f"Batch {batch['batch_index'] + 1}: audio file "
-                         f"missing on disk — status reset, re-synthesizing "
-                         f"with normal engine priority", "warn")
+                         f"{batch_label}: audio file missing on disk — "
+                         f"status reset, re-synthesizing with normal "
+                         f"engine priority", "warn")
             db.reset_batch(batch_id)
             batch = db.get_batch(batch_id)
 
@@ -413,7 +414,6 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
         base = out_dir / f"batch_{batch['batch_index']:04d}"
 
         db.set_batch_processing(batch_id)
-        batch_label = f"Batch {batch['batch_index'] + 1}"
         db.add_trace(batch["book_id"], "tts",
                      f"{batch_label}: no cached audio — synthesizing "
                      f"{batch['total_chars']} chars ({len(pages)} pages) "

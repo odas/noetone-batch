@@ -113,6 +113,9 @@ def init_db():
                 message TEXT NOT NULL,
                 FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
             )""")
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_trace_book
+            ON trace_events(book_id, id)""")
 
         # TTS batches — one row per TTS API call; the audio-storage unit.
         # Pages point into a batch via proportional char offsets (design §4).
@@ -484,12 +487,20 @@ def add_trace(book_id: str, stage: str, message: str, level: str = "info"):
         log.warning("[trace] event write failed (ignored): %s", e)
 
 
-def get_trace(book_id: str, limit: int = 500):
-    """Trace events for a book, oldest first (execution-log order)."""
+def get_trace(book_id: str, limit: int = None):
+    """
+    Trace events for a book, oldest first (execution-log order).
+    When a book has more events than the limit, the NEWEST are kept —
+    the panel follows live processing, so dropping the tail would freeze
+    it exactly when a big book needs it (review finding, 2026-07-19).
+    """
+    limit = limit or config.TRACE_EVENT_LIMIT
     with get_conn() as conn:
         rows = conn.execute(
-            """SELECT ts, stage, level, message FROM trace_events
-               WHERE book_id = ? ORDER BY id LIMIT ?""",
+            """SELECT ts, stage, level, message FROM (
+                   SELECT id, ts, stage, level, message FROM trace_events
+                   WHERE book_id = ? ORDER BY id DESC LIMIT ?
+               ) ORDER BY id""",
             (book_id, limit)
         ).fetchall()
     return [dict(r) for r in rows]

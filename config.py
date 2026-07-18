@@ -141,6 +141,9 @@ SAFE_BATCH_CHARS       = 3500          # chars per TTS batch (≈3–4 min audio
 PAGE_SIZE              = 2000          # chars per page chunk (OCR text splitting)
                                        # Keep PAGE_SIZE < TTS_SAFE_CHAR_LIMIT
 
+# ── Trace panel ───────────────────────────────────────────────────────────────
+TRACE_EVENT_LIMIT = 500                # max trace events served per book (newest kept)
+
 # ── Resilience ────────────────────────────────────────────────────────────────
 API_TIMEOUT_SECONDS       = 30         # max seconds to wait for a single Gemini call
 TRANSIENT_RETRY_COUNT     = 2          # retries for network blips (not quota errors)

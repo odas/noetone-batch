@@ -874,28 +874,60 @@ function toggleTrace() {
 }
 
 const TRACE_MARKS = { ok: '✓', info: '·', warn: '↻', error: '×' };
+let _traceBusy = false;         // no overlapping polls (slow /trace fetch)
+let _traceRenderedFor = null;   // which book (and how many events) is drawn
+let _traceRenderedCount = 0;
+let _traceLastKey = '';         // detects rotation at the server-side cap
 
 async function loadTrace() {
-  if (!S.bookId) return;
-  const events = await get(`/books/${S.bookId}/trace`);
-  if (!events) return;
+  if (!S.bookId || _traceBusy) return;
+  _traceBusy = true;
+  const forBook = S.bookId;
+  try {
+    const events = await get(`/books/${forBook}/trace`);
+    // Guard: user may have switched books while this fetch was in flight
+    if (!events || forBook !== S.bookId) return;
 
-  const list  = document.getElementById('trace-list');
-  const empty = document.getElementById('trace-empty');
-  empty.style.display = events.length ? 'none' : '';
-  [...list.querySelectorAll('.trace-event')].forEach(el => el.remove());
+    const list  = document.getElementById('trace-list');
+    const empty = document.getElementById('trace-empty');
+    empty.style.display = events.length ? 'none' : '';
 
-  events.forEach(ev => {
-    const div = document.createElement('div');
-    div.className = `trace-event ${ev.level}`;
-    const time = ev.ts ? new Date(ev.ts).toLocaleTimeString([], {hour12: false}) : '';
-    div.innerHTML = `
-      <span class="t-mark">${TRACE_MARKS[ev.level] || '·'}</span>
-      <span class="t-body"><span class="t-time">${time} · ${esc(ev.stage)}</span>${esc(ev.message)}</span>
-    `;
-    list.appendChild(div);
-  });
-  list.scrollTop = list.scrollHeight;  // follow the newest decision
+    const last = events[events.length - 1];
+    const lastKey = last ? last.ts + '|' + last.message : '';
+    const sameBook = _traceRenderedFor === forBook;
+    if (sameBook && events.length === _traceRenderedCount &&
+        lastKey === _traceLastKey) return;                     // unchanged
+
+    // Same book grown: append only the new tail. Otherwise (new book, or
+    // rotation at the server-side event cap): rebuild.
+    const grown = sameBook && events.length > _traceRenderedCount &&
+                  _traceRenderedCount > 0;
+    const fresh = grown ? events.slice(_traceRenderedCount) : events;
+    if (!grown) {
+      [...list.querySelectorAll('.trace-event')].forEach(el => el.remove());
+    }
+    // Only auto-follow if the reader was already at the bottom —
+    // never yank them away from an older event they're reading.
+    const atBottom = !sameBook ||
+      list.scrollTop + list.clientHeight >= list.scrollHeight - 40;
+
+    fresh.forEach(ev => {
+      const div = document.createElement('div');
+      div.className = `trace-event ${ev.level}`;
+      const time = ev.ts ? new Date(ev.ts).toLocaleTimeString([], {hour12: false}) : '';
+      div.innerHTML = `
+        <span class="t-mark">${TRACE_MARKS[ev.level] || '·'}</span>
+        <span class="t-body"><span class="t-time">${time} · ${esc(ev.stage)}</span>${esc(ev.message)}</span>
+      `;
+      list.appendChild(div);
+    });
+    _traceRenderedFor = forBook;
+    _traceRenderedCount = events.length;
+    _traceLastKey = lastKey;
+    if (atBottom) list.scrollTop = list.scrollHeight;
+  } finally {
+    _traceBusy = false;
+  }
 }
 
 // ── Usage ──────────────────────────────────────────────────

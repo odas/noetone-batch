@@ -503,11 +503,13 @@ def ingest(
                 # listenable today; resume later only batches new pages.
                 db.update_book_page_count(book_id)
                 assign_batches(book_id)
+                saved = (f"pages 1–{completed} saved and batched; the "
+                         f"partial book is listenable today, ingest resumes "
+                         f"after the quota reset" if completed else
+                         "no pages extracted yet — retry after the quota reset")
                 db.add_trace(book_id, "ingest",
-                             f"Quota stop at page {i + 1}/{total} — pages "
-                             f"1–{completed} saved and batched; the partial "
-                             f"book is listenable today, ingest resumes "
-                             f"after the quota reset", "warn")
+                             f"Quota stop at page {i + 1}/{total} — {saved}",
+                             "warn")
                 log.error(
                     "[ingest] QUOTA EXHAUSTED — '%s' stopped at page %d/%d. "
                     "Pages 1–%d are saved under id=%s. "

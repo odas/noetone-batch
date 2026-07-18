@@ -286,6 +286,11 @@ def book_trace(book_id):
     Books ingested before trace_events existed get a synthesized history
     from what the DB already knows (book row + batches) — read-only, no
     events are written for them.
+
+    Merge rule (review finding, 2026-07-19): a pre-trace book that later
+    gains live events (a replayed batch, an upgrade re-synthesis) must NOT
+    lose its reconstructed history — if the live events don't include the
+    book's ingest, prepend the reconstructed prefix that predates them.
     """
     book = db.get_book(book_id)
     if not book:
@@ -293,6 +298,11 @@ def book_trace(book_id):
     events = db.get_trace(book_id)
     if not events:
         events = _backfill_trace(book)
+    elif not any(e["stage"] == "ingest" for e in events):
+        first_live = events[0]["ts"]
+        prefix = [e for e in _backfill_trace(book)
+                  if (e["ts"] or "") < first_live]
+        events = prefix + events
     return jsonify(events)
 
 
