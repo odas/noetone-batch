@@ -14,6 +14,8 @@ Built for people with a growing reading backlog and shrinking screen time: resea
 - **Genuinely good on hard inputs.** Gemini OCR handles messy scans and *handwriting* far better than free read-aloud tools.
 - **Drop-folder workflow.** Put a file in the `inbox/` folder and it's picked up and processed automatically — no menus, no config per file.
 - **A calm, low-stimulation reader.** Muted dark interface where only the text is bright. Play/pause, speed control, bookmark, and resume-where-you-left-off.
+- **Stretches the free tier.** Several pages are packed into each voice call (batched TTS), which roughly triples how much listening a day's quota buys.
+- **Shows its work.** A **trace** panel in the reader displays the pipeline's decision log per book — which OCR path it chose, what it retried and why, which voice model answered, when audio was confirmed. Reliability you can watch, not just trust.
 - **You own the output.** Audio is cached as standard `.wav`/`.mp3` files in the `audio/` folder.
 
 ---
@@ -22,7 +24,7 @@ Built for people with a growing reading backlog and shrinking screen time: resea
 
 Noëtone is a small Python app you run on your own computer (designed for single-user local use, not for hosting on a public server). You'll need:
 
-1. **Python 3.9 or newer.**
+1. **Python 3.11 or newer.**
 2. **A free Google Gemini API key** — get one at <https://aistudio.google.com/app/apikey>.
 3. **Two small system tools** that the OCR step depends on:
    - **Tesseract** (offline OCR engine)
@@ -86,13 +88,13 @@ Full operating guide: see **[HOW_TO_USE.md](HOW_TO_USE.md)**.
 
 ## A note on speed (this is Google, not a bug)
 
-Noëtone runs on Google's **free** Gemini tier, which is deliberately rate-limited:
+Noëtone runs on Google's **free** Gemini tier, which is deliberately rate-limited (numbers as of July 2026 — Google changes these; `config.py` notes where to check):
 
-- **3 requests per minute** across all models
-- **~500 OCR requests/day**, and **~10 voice requests/day per voice model**
+- **~500 OCR requests/day** at up to ~15/minute
+- **~10 voice requests/day per voice model**
 - Limits reset at **midnight Pacific Time**
 
-So a long scanned book is processed slowly, in the background, and is best left to run while you do something else. The app handles these limits gracefully: it backs off and retries on temporary errors, and if the daily quota runs out mid-book it **saves everything done so far** and tells you where it stopped. This resilience layer is the real engineering heart of the project. If you hit "quota" messages, that's Google's ceiling, not a fault in the app.
+Ten voice calls doesn't sound like much — so Noëtone packs several pages into each call (batched synthesis, ~3–4 minutes of audio per call), which roughly **triples** the listening a day's quota buys. A long scanned book is still a background job, best left to run while you do something else. The app handles the limits gracefully: it backs off and retries on temporary errors, and if the daily quota runs out mid-book it **saves everything done so far** and tells you where it stopped. This resilience layer is the real engineering heart of the project — open the **trace** panel on any book to watch it make those calls. If you hit "quota" messages, that's Google's ceiling, not a fault in the app.
 
 **Tip:** for plain digital PDFs and text files (where voice quality matters less), set `DEFAULT_TTS_ENGINE = "gtts"` in `config.py` to save your premium Gemini voice quota for the material that actually benefits from it.
 
@@ -126,10 +128,10 @@ A small Flask app with a clean separation of concerns:
 
 - `app.py` — web routes and entry point
 - `watcher.py` — watches the `inbox/` folder
-- `pipeline.py` — ingestion, error classification, retry/backoff, and the circuit breaker
+- `pipeline.py` — ingestion, error classification, retry/backoff, the circuit breaker, and TTS batch assembly
 - `ocr.py` — text extraction (Gemini / Tesseract / pdfplumber)
-- `tts.py` — speech synthesis (Gemini, with a gTTS fallback) and audio caching
-- `db.py` — SQLite schema and all persistence
+- `tts.py` — batched speech synthesis (one Gemini call per ~3500-char batch, gTTS as last-resort fallback) and audio caching
+- `db.py` — SQLite schema and all persistence, including the per-book decision trace
 - `config.py` — every tuneable value, in one place
 
 ---

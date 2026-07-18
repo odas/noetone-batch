@@ -28,7 +28,7 @@ IMPT notes for AI:
 
 Notes for users:
     This app is designed for local use on a single user's machine, not for deployment on public servers. 
-    It relies on the free tier of Google's Gemini API, which has strict rate limits (10 calls/day per TTS model, 500 calls/day for the OCR model, and 3 calls/minute across all models). 
+    It relies on the free tier of Google's Gemini API, which has strict rate limits (10 calls/day per TTS model; 500 calls/day at up to ~15/minute for the OCR model — per-model limits as of July 2026, they change often).
     RPD resets at midnight Pacific Time, set so by Google. 
     These limits are set by Google and cannot be changed, so the app includes error handling and retry logic to manage these limits gracefully. 
     If you encounter errors about quota limits or slow responses, please understand that this is due to Google's API limitations, not a bug in the app. 
