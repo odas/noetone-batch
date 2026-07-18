@@ -196,10 +196,14 @@ def _call_gemini(model: str, text: str, voice: str) -> bytes:
     return pcm
 
 
-def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
+def _gemini_cascade(text: str, voice: str = None,
+                    trace_ctx: tuple = None) -> tuple[bytes, str]:
     """
     Try each model in config.GEMINI_TTS_MODELS with per-model resilience.
     Returns (pcm_bytes, model_name).
+
+    trace_ctx: optional (book_id, batch_label) — when present, cascade
+    decisions are recorded as trace events for the book's trace panel.
 
     Per model (design §3):
       rpm        → sleep Gemini's suggested retry delay, retry SAME model
@@ -219,15 +223,23 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
             "No TTS models configured. Add model names to config.GEMINI_TTS_MODELS."
         )
 
+    def _trace(message: str, level: str = "info"):
+        if trace_ctx:
+            db.add_trace(trace_ctx[0], "tts",
+                         f"{trace_ctx[1]}: {message}", level)
+
     attempts_per_model = 1 + config.TRANSIENT_RETRY_COUNT
     last_quota_err = None
 
     for model in config.GEMINI_TTS_MODELS:
+        _trace(f"Trying {model} (voice: {voice})")
         for attempt in range(attempts_per_model):
             try:
                 pcm = _call_gemini(model, text, voice)
                 db.log_api_call(model)   # per-model — 1 call = 1 batch
                 log.info("[tts] Gemini ok (%s)", model)
+                _trace(f"{model} responded — audio positively confirmed "
+                       f"(candidates → parts → non-empty bytes)", "ok")
                 return pcm, model
 
             except EmptyResponseError as e:
@@ -238,6 +250,9 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
                     "[tts] %s returned 200 with no audio (%s) — likely "
                     "silent quota exhaustion, advancing cascade", model, e
                 )
+                _trace(f"{model} returned 200 but no audio — silent quota "
+                       f"exhaustion detected, advancing to next model",
+                       "warn")
                 last_quota_err = e
                 break                     # next model
 
@@ -247,6 +262,8 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
                 if kind == "quota":
                     log.warning("[tts] %s daily quota hit — trying next model…",
                                 model)
+                    _trace(f"{model} daily quota hit — advancing to next "
+                           f"model in cascade", "warn")
                     last_quota_err = e
                     break                 # next model
 
@@ -255,6 +272,9 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
                     log.warning("[tts] RPM limit on %s — waiting %ds "
                                 "(attempt %d/%d)", model, delay,
                                 attempt + 1, attempts_per_model)
+                    _trace(f"Rate limit on {model} — waiting {delay}s "
+                           f"(server-suggested), retrying same model "
+                           f"(never cascading on a rate limit)", "warn")
                     time.sleep(delay)
                     continue              # retry same model
 
@@ -263,6 +283,8 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
                     log.warning("[tts] Transient error on %s — retrying in "
                                 "%ds (attempt %d/%d): %s", model, backoff,
                                 attempt + 1, attempts_per_model, e)
+                    _trace(f"Transient error on {model} — classified as "
+                           f"network blip, retrying in {backoff}s", "warn")
                     time.sleep(backoff)
                     continue              # retry same model
 
@@ -270,6 +292,9 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
         else:
             # rpm/transient retries exhausted for this model: RAISE, don't
             # cascade and don't fall to gTTS (design §3 / 7b / §8.1).
+            _trace(f"{model} still failing after {attempts_per_model} "
+                   f"attempts (transient/rate-limit) — raising, NOT "
+                   f"downgrading to gTTS on a blip", "error")
             raise TransientExhaustedError(
                 f"Gemini TTS ({model}) still failing after "
                 f"{attempts_per_model} attempts — transient/RPM errors. "
@@ -282,6 +307,8 @@ def _gemini_cascade(text: str, voice: str = None) -> tuple[bytes, str]:
     log.warning("[tts] All Gemini TTS models quota-exhausted. "
                 "Gemini skipped for remainder of session. "
                 "Quota resets at midnight Pacific Time.")
+    _trace("Every Gemini TTS model confirmed quota-exhausted for today — "
+           "Gemini paused until midnight Pacific", "error")
     raise QuotaExhaustedError(
         "All Gemini TTS models daily-quota exhausted"
     ) from last_quota_err
@@ -367,6 +394,10 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
             # File deleted by user → upgrade path (design §8.1)
             log.info("[tts] Batch %d audio missing on disk — resetting for "
                      "re-synthesis", batch_id)
+            db.add_trace(batch["book_id"], "tts",
+                         f"Batch {batch['batch_index'] + 1}: audio file "
+                         f"missing on disk — status reset, re-synthesizing "
+                         f"with normal engine priority", "warn")
             db.reset_batch(batch_id)
             batch = db.get_batch(batch_id)
 
@@ -382,19 +413,34 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
         base = out_dir / f"batch_{batch['batch_index']:04d}"
 
         db.set_batch_processing(batch_id)
+        batch_label = f"Batch {batch['batch_index'] + 1}"
+        db.add_trace(batch["book_id"], "tts",
+                     f"{batch_label}: no cached audio — synthesizing "
+                     f"{batch['total_chars']} chars ({len(pages)} pages) "
+                     f"in one API call", "info")
         try:
             engine = config.DEFAULT_TTS_ENGINE
             audio_bytes = model = duration = None
 
             if engine != "gtts" and _gemini_available():
                 try:
-                    pcm, model  = _gemini_cascade(text)
+                    pcm, model  = _gemini_cascade(
+                        text, trace_ctx=(batch["book_id"], batch_label))
                     audio_bytes = _pcm_to_wav(pcm)
                     duration    = _pcm_duration(pcm)
                     ext, mimetype = ".wav", "audio/wav"
                 except QuotaExhaustedError:
                     log.warning("[tts] Batch %d: all Gemini models "
                                 "exhausted → gTTS for this batch", batch_id)
+                    db.add_trace(batch["book_id"], "tts",
+                                 f"{batch_label}: falling back to gTTS — "
+                                 f"only because daily exhaustion of every "
+                                 f"Gemini model is confirmed", "warn")
+            elif engine != "gtts":
+                db.add_trace(batch["book_id"], "tts",
+                             f"{batch_label}: Gemini known exhausted until "
+                             f"midnight Pacific — using gTTS, no wasted "
+                             f"API calls", "info")
 
             if audio_bytes is None:           # gtts engine, known-exhausted,
                 audio_bytes = _synthesize_gtts(text)   # or cascade-exhausted
@@ -404,6 +450,11 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
             path = base.with_suffix(ext)
             path.write_bytes(audio_bytes)
             db.set_batch_done(batch_id, model, str(path), duration)
+            db.add_trace(batch["book_id"], "tts",
+                         f"{batch_label}: audio stored — {path.name} | "
+                         f"{model}"
+                         + (f" | {duration:.0f}s of audio" if duration
+                            else ""), "ok")
             log.info("[tts] Batch %d done: %s | model=%s | chars=%d | "
                      "duration=%s s", batch_id, path.name, model,
                      batch["total_chars"],

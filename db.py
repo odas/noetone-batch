@@ -100,6 +100,20 @@ def init_db():
                 month     TEXT NOT NULL
             )""")
 
+        # Trace events — the pipeline's decision log, per book (trace panel).
+        # Append-only; deleted only via book-deletion FK cascade.
+        # level: 'info' | 'ok' | 'warn' | 'error'
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS trace_events (
+                id      INTEGER PRIMARY KEY AUTOINCREMENT,
+                book_id TEXT NOT NULL,
+                ts      TEXT NOT NULL,
+                stage   TEXT NOT NULL,
+                level   TEXT NOT NULL DEFAULT 'info',
+                message TEXT NOT NULL,
+                FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+            )""")
+
         # TTS batches — one row per TTS API call; the audio-storage unit.
         # Pages point into a batch via proportional char offsets (design §4).
         # status: 'pending' | 'processing' | 'done' | 'failed'
@@ -446,6 +460,50 @@ def get_chapters(book_id):
 def delete_chapter(chapter_id):
     with get_conn() as conn:
         conn.execute("DELETE FROM chapters WHERE id = ?", (chapter_id,))
+
+
+# ── Trace events (pipeline decision log — trace panel) ───────────────────────
+
+def add_trace(book_id: str, stage: str, message: str, level: str = "info"):
+    """
+    Append one pipeline-decision event for a book.
+
+    MUST NEVER break the pipeline: any DB error here is logged and swallowed.
+    Tracing is observability, not state — a failed trace write must not fail
+    an ingest or a synthesis.
+    """
+    try:
+        with get_conn() as conn:
+            conn.execute(
+                """INSERT INTO trace_events (book_id, ts, stage, level, message)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (book_id, datetime.now(timezone.utc).isoformat(),
+                 stage, level, message)
+            )
+    except Exception as e:
+        log.warning("[trace] event write failed (ignored): %s", e)
+
+
+def get_trace(book_id: str, limit: int = 500):
+    """Trace events for a book, oldest first (execution-log order)."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT ts, stage, level, message FROM trace_events
+               WHERE book_id = ? ORDER BY id LIMIT ?""",
+            (book_id, limit)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_batches(book_id: str):
+    """All batches for a book in reading order. Used for trace backfill."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT * FROM tts_batches WHERE book_id = ?
+               ORDER BY batch_index""",
+            (book_id,)
+        ).fetchall()
+    return [dict(r) for r in rows]
 
 
 # ── API Usage ─────────────────────────────────────────────────────────────────

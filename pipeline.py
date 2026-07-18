@@ -204,6 +204,7 @@ def _ocr_with_retry(
     page_index: int,
     engine: str,
     circuit: CircuitBreaker,
+    book_id: str = None,
 ) -> str:
     """
     OCR one scanned page with full resilience handling:
@@ -233,10 +234,20 @@ def _ocr_with_retry(
                     "[ocr] RPM limit on p.%d — waiting %ds (attempt %d/%d)",
                     page_index + 1, delay, attempt + 1, config.OCR_MAX_RETRY
                 )
+                if book_id:
+                    db.add_trace(book_id, "ocr",
+                                 f"Rate limit on page {page_index + 1} — "
+                                 f"waiting {delay}s (server-suggested delay), "
+                                 f"then retrying", "warn")
                 time.sleep(delay)
 
             elif kind == "quota":
                 circuit.record_failure()
+                if book_id:
+                    db.add_trace(book_id, "ocr",
+                                 f"Daily OCR quota exhausted at page "
+                                 f"{page_index + 1} — classified as quota, "
+                                 f"not retried", "error")
                 raise QuotaExhaustedError(
                     f"Gemini daily quota exhausted at page {page_index + 1}"
                 ) from e
@@ -249,6 +260,11 @@ def _ocr_with_retry(
                     "[ocr] Transient error on p.%d — retrying in %ds: %s",
                     page_index + 1, backoff, e
                 )
+                if book_id:
+                    db.add_trace(book_id, "ocr",
+                                 f"Transient error on page {page_index + 1} — "
+                                 f"classified as network blip (not quota), "
+                                 f"retrying in {backoff}s", "warn")
                 time.sleep(backoff)
                 if attempt == config.OCR_MAX_RETRY - 1:
                     raise   # exhausted transient retries
@@ -320,6 +336,13 @@ def assign_batches(book_id: str) -> int:
             )
         log.info("[batch] book=%s batch_index=%d pages=%d chars=%d",
                  book_id, next_index, len(batch), running)
+        db.add_trace(book_id, "batch",
+                     f"Batch {next_index + 1} assembled — "
+                     + (f"pages {batch[0][0]}–{batch[-1][0]}, {running} chars "
+                        f"(one TTS call instead of {len(batch)})"
+                        if len(batch) > 1 else
+                        f"page {batch[0][0]}, {running} chars (one TTS call)"),
+                     "info")
         next_index += 1
         created    += 1
         batch, running = [], 0
@@ -396,6 +419,9 @@ def ingest(
     if suffix in {".txt", ".md"}:
         page_texts = ocr.extract_from_text(path)
         db.insert_book(book_id, title, path, ocr_engine=engine)
+        db.add_trace(book_id, "ingest",
+                     f"File received: {path.name} — plain text, no OCR "
+                     f"needed, zero API calls", "ok")
         db.save_bookmark(book_id, 1)
         for i, text in enumerate(page_texts, start=1):
             db.insert_page(book_id, i, text)
@@ -411,6 +437,9 @@ def ingest(
         if engine != "tesseract":
             db.log_api_call("gemini_ocr")
         db.insert_book(book_id, title, path, ocr_engine=engine)
+        db.add_trace(book_id, "ingest",
+                     f"File received: {path.name} — image, extracted with "
+                     f"{engine} OCR (prompt: {ocr_prompt})", "ok")
         db.save_bookmark(book_id, 1)
         db.insert_page(book_id, 1, text)
         db.update_book_page_count(book_id)
@@ -428,6 +457,11 @@ def ingest(
         # This shows correctly in logs and in future UI state identifiers.
         if page_texts is not None:
             db.insert_book(book_id, title, path, ocr_engine="pdfplumber")
+            db.add_trace(book_id, "ingest",
+                         f"File received: {path.name} — probed with "
+                         f"pdfplumber: text layer found. Classified "
+                         f"text-native → extracting locally, zero API calls",
+                         "ok")
             db.save_bookmark(book_id, 1)
             for i, text in enumerate(page_texts, start=1):
                 db.insert_page(book_id, i, text)
@@ -444,6 +478,10 @@ def ingest(
 
         # Create the book row NOW — pages appear in sidebar as they arrive
         db.insert_book(book_id, title, path, ocr_engine=engine)
+        db.add_trace(book_id, "ingest",
+                     f"File received: {path.name} — probed with pdfplumber: "
+                     f"no text layer. Classified scanned → {total} pages, "
+                     f"OCR engine: {engine}", "info")
         db.save_bookmark(book_id, 1)
         log.info("[ingest] Book row created | id=%s", book_id)   # always log id at creation
 
@@ -452,7 +490,7 @@ def ingest(
             log.info("[ocr] Page %d/%d — '%s'", i + 1, total, title)
 
             try:
-                text = _ocr_with_retry(path, i, engine, circuit)
+                text = _ocr_with_retry(path, i, engine, circuit, book_id=book_id)
                 db.insert_page(book_id, i + 1, text.strip())
                 db.update_book_page_count(book_id)
                 if engine != "tesseract":
@@ -465,6 +503,11 @@ def ingest(
                 # listenable today; resume later only batches new pages.
                 db.update_book_page_count(book_id)
                 assign_batches(book_id)
+                db.add_trace(book_id, "ingest",
+                             f"Quota stop at page {i + 1}/{total} — pages "
+                             f"1–{completed} saved and batched; the partial "
+                             f"book is listenable today, ingest resumes "
+                             f"after the quota reset", "warn")
                 log.error(
                     "[ingest] QUOTA EXHAUSTED — '%s' stopped at page %d/%d. "
                     "Pages 1–%d are saved under id=%s. "
@@ -476,6 +519,10 @@ def ingest(
             except Exception as e:
                 # Non-quota failure on this page — log, insert placeholder, continue
                 log.error("[ingest] Page %d failed (non-quota): %s", i + 1, e)
+                db.add_trace(book_id, "ocr",
+                             f"Page {i + 1} failed after retries — "
+                             f"placeholder stored, continuing with the rest "
+                             f"of the book", "error")
                 db.insert_page(book_id, i + 1, f"[Page {i + 1} OCR failed: {e}]")
 
             # RPM delay between pages (skip after last page)
@@ -485,6 +532,9 @@ def ingest(
 
         db.update_book_page_count(book_id)
         assign_batches(book_id)
+        db.add_trace(book_id, "ingest",
+                     f"OCR complete — {completed}/{total} pages extracted",
+                     "ok")
         log.info("[ingest] ✅ '%s' complete — %d/%d pages | id=%s",
                  title, completed, total, book_id)
         return {"book_id": book_id, "title": title, "pages": completed, "duplicate": False}

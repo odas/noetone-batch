@@ -276,6 +276,64 @@ def tts():
         return jsonify({"error": str(e)}), 500
 
 
+# ── Trace API (pipeline decision log — trace panel) ──────────────────────────
+
+@app.route("/books/<book_id>/trace")
+def book_trace(book_id):
+    """
+    The book's pipeline decision log, oldest first.
+
+    Books ingested before trace_events existed get a synthesized history
+    from what the DB already knows (book row + batches) — read-only, no
+    events are written for them.
+    """
+    book = db.get_book(book_id)
+    if not book:
+        return jsonify({"error": "Not found"}), 404
+    events = db.get_trace(book_id)
+    if not events:
+        events = _backfill_trace(book)
+    return jsonify(events)
+
+
+def _backfill_trace(book: dict) -> list:
+    """Reconstruct a trace for a pre-trace-table book from existing rows."""
+    engine_desc = {
+        "pdfplumber": "classified text-native — extracted locally, zero API calls",
+        "gemini":     "scanned/image — extracted with Gemini OCR",
+        "tesseract":  "extracted with Tesseract OCR (offline)",
+    }.get(book.get("ocr_engine"), f"extracted with {book.get('ocr_engine')}")
+    events = [{
+        "ts": book["added_at"], "stage": "ingest", "level": "ok",
+        "message": (f"Ingested ({book['total_pages']} pages) — {engine_desc}. "
+                    f"[reconstructed — book predates the trace log]"),
+    }]
+    for b in db.get_batches(book["id"]):
+        n = b["batch_index"] + 1
+        events.append({
+            "ts": b["created_at"], "stage": "batch", "level": "info",
+            "message": f"Batch {n} assembled — {b['total_chars']} chars, "
+                       f"one TTS call",
+        })
+        if b["status"] == "done":
+            dur = (f" | {b['duration_seconds']:.0f}s of audio"
+                   if b["duration_seconds"] else "")
+            events.append({
+                "ts": b["synthesized_at"] or b["created_at"],
+                "stage": "tts", "level": "ok",
+                "message": f"Batch {n}: audio confirmed and stored — "
+                           f"{b['model']}{dur}",
+            })
+        elif b["status"] == "failed":
+            events.append({
+                "ts": b["created_at"], "stage": "tts", "level": "error",
+                "message": f"Batch {n}: synthesis failed — will retry on "
+                           f"next play",
+            })
+    events.sort(key=lambda e: e["ts"] or "")
+    return events
+
+
 # ── Usage API ─────────────────────────────────────────────────────────────────
 
 @app.route("/api/usage")
