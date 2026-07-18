@@ -1,7 +1,22 @@
 # Fixes & Improvements Backlog
 
-Last updated: 5 July 2026
+Last updated: 18 July 2026
 Rule: Understand the system fully before changing anything. Fix real issues, not symptoms.
+
+---
+
+## Session 18 July 2026 — Text contrast floor (Kanz media prep)
+
+**Unreadable tertiary text** — `--text-mute: #333` on the `#0c0c0c` background
+was ~1.5:1 contrast (readable floor is ~4.5:1, secondary 3:1); book metadata,
+page indicators, empty states, and disabled controls were legible only to
+someone who already knew what they said. `--text-dim`/`--gold-dim` sat at a
+borderline ~3:1. ✅ FIXED — three CSS variables lifted (`templates/index.html:17-20`):
+dim `#6b6560→#948d84`, mute `#333→#5c574f`, gold-dim `#6b5535→#8a7147`.
+Palette character (muted/dark/warm, text-brightest) deliberately unchanged —
+OD's calm-by-design aesthetic is a feature; the floor-raise only makes it
+readable to people without her memory of the UI. Verified against the live
+running instance (200s, no log errors, zero API calls).
 
 ---
 
