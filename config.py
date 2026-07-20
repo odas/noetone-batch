@@ -102,6 +102,27 @@ OCR_PROMPTS = {
         "Preserve all text including code blocks, equations, and technical terms "
         "exactly as printed. Output plain text only."
     ),
+    "research": (
+        # Listening-first transcription for papers/technical docs — the
+        # instructable-OCR differentiator. NOTE (2026-07-20): for scanned
+        # PDFs the prompt key is NOT yet threaded through
+        # ocr.extract_scanned_page (always uses DEFAULT_OCR_PROMPT) — to
+        # use this preset today, temporarily set DEFAULT_OCR_PROMPT =
+        # "research". Proper per-ingest threading is fix-plan Chunk 10.
+        "Transcribe this research-paper page for listening, not reading. "
+        "Transcribe the body text faithfully. "
+        "For a figure, chart, or diagram, do not transcribe its labels — "
+        "insert a brief spoken description of what it shows instead, "
+        "for example: 'The figure shows accuracy rising as model size grows.' "
+        "Summarize tables the same way ('The table compares…') rather than "
+        "reading cells. "
+        "Read equations out in words ('e equals m c squared'), never as raw "
+        "symbols. "
+        "Omit page numbers, running headers, footers, inline citation "
+        "markers like [12] or (Smith et al., 2019), and reference-list "
+        "fragments. "
+        "Output plain prose only."
+    ),
     "handwritten": (
         "Perform high-fidelity OCR on this handwritten page. "
         "Transcribe every word as accurately as possible. "
