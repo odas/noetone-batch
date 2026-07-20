@@ -22,4 +22,4 @@ inbox_tmp/
 
 # Chat-export narrative corpus — contains personal chat transcripts.
 # Keep out of git so a future public push cannot leak them (OD can reverse).
-docs/noetone-narrative/
+docs
