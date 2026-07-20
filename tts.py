@@ -416,7 +416,8 @@ def synthesize_batch(batch_id: int) -> tuple[object, str]:
         db.set_batch_processing(batch_id)
         db.add_trace(batch["book_id"], "tts",
                      f"{batch_label}: no cached audio — synthesizing "
-                     f"{batch['total_chars']} chars ({len(pages)} pages) "
+                     f"{batch['total_chars']} chars "
+                     f"({len(pages)} page{'s' if len(pages) != 1 else ''}) "
                      f"in one API call", "info")
         try:
             engine = config.DEFAULT_TTS_ENGINE

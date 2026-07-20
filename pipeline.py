@@ -338,10 +338,12 @@ def assign_batches(book_id: str) -> int:
                  book_id, next_index, len(batch), running)
         db.add_trace(book_id, "batch",
                      f"Batch {next_index + 1} assembled — "
-                     + (f"pages {batch[0][0]}–{batch[-1][0]}, {running} chars "
-                        f"(one TTS call instead of {len(batch)})"
+                     + (f"pages {batch[0][0]}–{batch[-1][0]}, {running} chars. "
+                        f"Synthesis happens on first play: one TTS call "
+                        f"instead of {len(batch)}"
                         if len(batch) > 1 else
-                        f"page {batch[0][0]}, {running} chars (one TTS call)"),
+                        f"page {batch[0][0]}, {running} chars. Synthesis "
+                        f"happens on first play: one TTS call"),
                      "info")
         next_index += 1
         created    += 1
