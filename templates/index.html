@@ -4,520 +4,300 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Noëtone</title>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:        #0c0c0c;
-      --sidebar:   #111;
-      --surface:   #161616;
-      --border:    #242424;
-      --text:      #ddd5c4;
-      --text-dim:  #948d84;
-      --text-mute: #5c574f;
-      --gold:      #c9a96e;
-      --gold-dim:  #8a7147;
-      --danger:    #8b3a3a;
-      --font-body: 'Lora', Georgia, serif;
-      --font-ui:   'DM Mono', 'Courier New', monospace;
+      --bg:     #e7e4dd;
+      --desk:   #dfdcd3;
+      --page:   #f4f2ec;
+      --line:   #cecbc2;
+      --ink:    #26241f;
+      --dim:    #75716a;
+      --mute:   #a29e96;
+      --green:  #51604f;
+      --red:    #a84632;
+      --serif:  "Iowan Old Style", "Palatino", Georgia, serif;
+      --sans:   "Avenir Next", "Gill Sans", sans-serif;
     }
 
     html, body { height: 100%; overflow: hidden; }
 
     body {
       background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-ui);
-      display: flex;
+      color: var(--ink);
+      font-family: var(--sans);
       font-size: 13px;
-    }
-
-    /* ── Sidebar ──────────────────────────────────────────── */
-    #sidebar {
-      width: 240px;
-      min-width: 240px;
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
     }
 
-    #sidebar-header {
-      padding: 24px 20px 16px;
-      border-bottom: 1px solid var(--border);
-      letter-spacing: 0.15em;
-      font-size: 10px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-    }
+    #app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
-    #sidebar-header span {
-      color: var(--gold);
-      font-size: 16px;
-      display: block;
-      margin-bottom: 4px;
-      letter-spacing: 0;
-      font-weight: 400;
-      font-family: var(--font-body);
-      font-style: italic;
-    }
-
-    #book-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 0;
-    }
-
-    #book-list::-webkit-scrollbar { width: 3px; }
-    #book-list::-webkit-scrollbar-track { background: transparent; }
-    #book-list::-webkit-scrollbar-thumb { background: var(--border); }
-
-    .book-item {
-      padding: 10px 20px;
-      cursor: pointer;
-      border-left: 2px solid transparent;
-      transition: all 0.15s;
-      color: var(--text-dim);
-      line-height: 1.4;
-    }
-
-    .book-item:hover { color: var(--text); background: var(--surface); }
-
-    .book-item.active {
-      color: var(--gold);
-      border-left-color: var(--gold);
-      background: var(--surface);
-    }
-
-    .book-item .book-title {
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .book-item .book-meta {
-      font-size: 10px;
-      color: var(--text-mute);
-      margin-top: 2px;
-    }
-
-    .book-item.active .book-meta { color: var(--gold-dim); }
-
-    .book-item .delete-btn {
-      float: right;
-      color: var(--text-mute);
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      padding: 0 0 0 6px;
-      visibility: hidden;
-    }
-
-    .book-item:hover .delete-btn { visibility: visible; }
-    .book-item .delete-btn:hover { color: var(--danger); }
-
-    #no-books {
-      padding: 20px;
-      color: var(--text-mute);
-      font-size: 11px;
-      line-height: 1.7;
-    }
-
-    /* ── Sidebar footer ───────────────────────────────────── */
-    #sidebar-footer {
-      border-top: 1px solid var(--border);
-      padding: 16px 20px;
-    }
-
-    .footer-label {
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-mute);
-      margin-bottom: 8px;
-    }
-
-    .usage-row {
-      display: flex;
-      justify-content: space-between;
-      color: var(--text-mute);
-      font-size: 10px;
-      margin-bottom: 3px;
-    }
-
-    .usage-row .val { color: var(--text-dim); }
-    .usage-row .val.warn { color: var(--gold); }
-
-    /* ── Main ─────────────────────────────────────────────── */
-    #main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    #topbar {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: 22px 40px 18px;
-      border-bottom: 1px solid var(--border);
-      min-height: 64px;
-    }
-
-    #book-title {
-      font-family: var(--font-body);
-      font-style: italic;
-      font-size: 18px;
-      color: var(--text);
-      font-weight: 400;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 70%;
-    }
-
-    #book-title.empty { color: var(--text-mute); font-size: 13px; font-family: var(--font-ui); font-style: normal; }
-
-    #page-counter {
-      font-size: 11px;
-      color: var(--text-dim);
-      letter-spacing: 0.08em;
-      white-space: nowrap;
-    }
-
-    /* ── Chapter marker ───────────────────────────────────── */
-    #chapter-bar {
-      padding: 6px 40px;
-      font-size: 10px;
-      color: var(--gold-dim);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      border-bottom: 1px solid var(--border);
-      min-height: 28px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    #chapter-bar input {
-      background: none;
-      border: none;
-      border-bottom: 1px solid var(--border);
-      color: var(--gold);
-      font-family: var(--font-ui);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      width: 200px;
-      outline: none;
-      padding: 2px 0;
-    }
-
-    .chapter-action {
-      background: none;
-      border: none;
-      color: var(--text-mute);
-      cursor: pointer;
-      font-family: var(--font-ui);
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      padding: 0;
-    }
-    .chapter-action:hover { color: var(--gold); }
-
-    /* ── Text area ────────────────────────────────────────── */
-    #text-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 48px 80px;
-    }
-
-    #text-area::-webkit-scrollbar { width: 4px; }
-    #text-area::-webkit-scrollbar-track { background: transparent; }
-    #text-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-
-    #page-text {
-      font-family: var(--font-body);
-      font-size: 19px;
-      line-height: 1.85;
-      color: var(--text);
-      max-width: 640px;
-      margin: 0 auto;
-      white-space: pre-wrap;
-    }
-
-    #page-text.empty {
-      font-family: var(--font-ui);
-      font-size: 13px;
-      color: var(--text-mute);
-      line-height: 1.6;
-    }
-
-    /* ── Controls ─────────────────────────────────────────── */
-    #controls {
-      border-top: 1px solid var(--border);
-      padding: 16px 40px;
+    /* ── Masthead ─────────────────────────────────────────── */
+    #mast {
       display: flex;
       align-items: center;
       gap: 20px;
-      background: var(--sidebar);
+      padding: 13px 26px;
+      border-bottom: 1px solid var(--line);
+      flex: none;
     }
-
-    .ctrl-btn {
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      cursor: pointer;
-      font-size: 18px;
-      padding: 4px;
-      transition: color 0.15s;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-    }
-
-    .ctrl-btn:hover { color: var(--text); }
-    .ctrl-btn:disabled { color: var(--text-mute); cursor: default; }
-
-    #play-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: 1px solid var(--gold-dim);
-      color: var(--gold);
-      font-size: 16px;
-      justify-content: center;
-      transition: all 0.15s;
-    }
-
-    #play-btn:hover:not(:disabled) {
-      background: var(--gold);
-      color: var(--bg);
-      border-color: var(--gold);
-    }
-
-    #play-btn.loading {
-      animation: pulse 1s ease-in-out infinite;
-      color: var(--gold-dim);
-      border-color: var(--gold-dim);
-      cursor: wait;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
-
-    .speed-select {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-      font-family: var(--font-ui);
-      font-size: 11px;
-      padding: 4px 8px;
-      cursor: pointer;
+    #mast .word { font: italic 21px var(--serif); }
+    #mast .drop { font-size: 11px; color: var(--mute); }
+    #addbtn {
       margin-left: auto;
-      outline: none;
+      background: none;
+      border: 1px solid var(--green);
+      color: var(--green);
+      border-radius: 3px;
+      padding: 7px 15px;
+      font: 12px var(--sans);
+      letter-spacing: .05em;
+      cursor: pointer;
+    }
+    #addbtn:hover { background: var(--green); color: var(--page); }
+    #upload-status { font-size: 11px; color: var(--dim); margin-left: 10px; }
+
+    /* ── Body row ─────────────────────────────────────────── */
+    #body { flex: 1; display: flex; min-height: 0; }
+
+    /* ── Shelf (library) ──────────────────────────────────── */
+    #lib { width: 220px; flex: none; border-right: 1px solid var(--line); padding: 14px 0; overflow-y: auto; }
+    #lib::-webkit-scrollbar { width: 3px; }
+    #lib::-webkit-scrollbar-track { background: transparent; }
+    #lib::-webkit-scrollbar-thumb { background: var(--line); }
+    .lhead { padding: 0 18px 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    #no-books { padding: 10px 18px; color: var(--mute); font-size: 11px; line-height: 1.7; }
+
+    .spine { display: flex; gap: 10px; padding: 9px 18px; cursor: pointer; align-items: baseline; }
+    .spine:hover { background: var(--desk); }
+    .spine .edge { flex: none; width: 4px; align-self: stretch; border-radius: 2px; background: var(--mute); }
+    .spine.on .edge { background: var(--green); }
+    .spine .body-col { min-width: 0; flex: 1; }
+    .spine .t {
+      font: 13px var(--serif);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;
+    }
+    .spine.on .t { color: var(--green); }
+    .spine .m { display: block; font-size: 10px; color: var(--mute); margin-top: 1px; }
+    .spine .del {
+      background: none; border: none; color: var(--mute); cursor: pointer;
+      font-size: 13px; line-height: 1; padding: 0 0 0 6px; visibility: hidden; flex: none;
+    }
+    .spine:hover .del { visibility: visible; }
+    .spine .del:hover { color: var(--red); }
+
+    /* ── Reader ───────────────────────────────────────────── */
+    #reader { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    #rtop { display: flex; align-items: baseline; padding: 15px 26px 4px; gap: 16px; }
+    #rtop .side { width: 74px; flex: none; }
+    #rtop .mid { flex: 1; text-align: center; min-width: 0; }
+    #book-title { font: italic 16px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #book-title.empty { color: var(--mute); font-style: normal; font-family: var(--sans); font-size: 12px; }
+
+    #chapter-bar { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-top: 3px;
+                   display: flex; align-items: center; justify-content: center; gap: 10px; }
+    #chapter-name { min-height: 1em; }
+    .chapter-action {
+      background: none; border: none; color: var(--mute); cursor: pointer;
+      font-family: var(--sans); font-size: 10px; letter-spacing: .06em; padding: 0; text-transform: none;
+    }
+    .chapter-action:hover { color: var(--green); }
+    #chapter-input {
+      background: none; border: none; border-bottom: 1px solid var(--line); color: var(--ink);
+      font-family: var(--sans); font-size: 10px; letter-spacing: .06em; width: 160px; outline: none; padding: 2px 0;
+      text-transform: none;
     }
 
-    .speed-select:hover { border-color: var(--gold-dim); color: var(--text); }
-    .speed-select option { background: #1a1a1a; }
+    #book-area { flex: 1; overflow-y: auto; display: flex; justify-content: center; padding: 16px 30px 6px; }
+    #book-area::-webkit-scrollbar { width: 4px; }
+    #book-area::-webkit-scrollbar-track { background: transparent; }
+    #book-area::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
 
-    #status-msg {
-      font-size: 10px;
-      color: var(--text-mute);
-      letter-spacing: 0.06em;
-      margin-left: 8px;
-      min-width: 120px;
+    .leaves {
+      display: flex; max-width: 940px; width: 100%; align-self: flex-start;
+      background: var(--page); border: 1px solid var(--line);
+      border-radius: 4px 8px 8px 4px; box-shadow: 0 8px 22px rgba(60,56,42,.12);
     }
+    .leaf { flex: 1; padding: 32px 36px 22px; min-width: 0; position: relative; }
+    .leaf + .leaf {
+      border-left: 1px solid var(--line);
+      background: linear-gradient(to right, rgba(60,56,42,.05), transparent 26px);
+    }
+    .leaf.now { background: #f8f5ea; }
+    .leaf .ribbon {
+      position: absolute; top: 0; left: 36px; width: 10px; height: 24px; background: var(--red);
+    }
+    .leaf .ribbon::after {
+      content: ""; position: absolute; bottom: -6px; left: 0;
+      border: 5px solid var(--red); border-bottom-color: transparent;
+    }
+    .leaf p { font: 15px/1.85 var(--serif); margin-bottom: 1em; white-space: pre-wrap; }
+    .leaf p.empty { font: 12px var(--sans); color: var(--mute); }
+    .leaf .pn { text-align: center; font-size: 10px; color: var(--mute); padding-bottom: 10px; }
+
+    /* ── Footer / controls ────────────────────────────────── */
+    #foot { text-align: center; padding: 8px 0 16px; flex: none; }
+    #seek {
+      width: min(520px, 70%); height: 3px; margin: 0 auto 9px; background: var(--line);
+      border-radius: 2px; position: relative;
+    }
+    #seek .fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: var(--green); border-radius: 2px; }
+    #seek .tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--dim); }
+    #status-msg { font-size: 10.5px; letter-spacing: .08em; color: var(--dim); margin-bottom: 9px; min-height: 1.3em; }
+    #keys { display: flex; justify-content: center; gap: 26px; align-items: center; }
+    .kb { background: none; border: none; font: 13px var(--sans); color: var(--dim); cursor: pointer; letter-spacing: .04em; }
+    .kb:hover:not(:disabled) { color: var(--ink); }
+    .kb:disabled { color: var(--mute); cursor: default; }
+    .kb.play { font-size: 20px; color: var(--ink); }
+    #speed-select {
+      background: none; border: 1px solid var(--line); border-radius: 3px; color: var(--dim);
+      font-family: var(--sans); font-size: 11px; padding: 4px 8px; cursor: pointer; outline: none;
+    }
+    #speed-select:hover { border-color: var(--green); color: var(--ink); }
+
+    /* ── Trace drawer (right side, closed by default) ────── */
+    #drawer { width: 0; overflow: hidden; transition: width .22s ease; flex: none;
+              border-left: 1px solid var(--line); background: var(--desk); }
+    #app.drawer-open #drawer { width: 280px; }
+    #dwrap { width: 280px; height: 100%; display: flex; flex-direction: column; }
+    #dhead { padding: 14px 16px 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    #devs { flex: 1; overflow-y: auto; }
+    #devs::-webkit-scrollbar { width: 3px; }
+    #devs::-webkit-scrollbar-track { background: transparent; }
+    #devs::-webkit-scrollbar-thumb { background: var(--line); }
+    .tev { padding: 6px 16px; font-size: 11px; line-height: 1.5; color: var(--dim); border-left: 3px solid transparent; }
+    .tev.ok    { border-left-color: var(--green); color: var(--ink); }
+    .tev.warn  { border-left-color: var(--red); color: var(--ink); }
+    .tev.error { border-left-color: var(--red); color: var(--ink); }
+    .tev .tt { display: block; font-size: 9px; color: var(--mute); }
+    #trace-empty { padding: 8px 16px; color: var(--mute); font-size: 11px; line-height: 1.6; }
+
+    /* ── Icon rail (far right, always visible) ────────────── */
+    #rail { width: 44px; flex: none; border-left: 1px solid var(--line); background: var(--desk);
+            display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; }
+    .rbtn { background: none; border: none; color: var(--dim); width: 32px; height: 32px; cursor: pointer;
+            border-radius: 4px; font-size: 14px; }
+    .rbtn:hover, .rbtn.on { color: var(--green); background: var(--page); }
+    .rbtn:disabled { color: var(--mute); cursor: default; background: none; }
+    #rnum { margin-top: auto; font: 10px var(--sans); color: var(--dim); text-align: center; line-height: 1.5; }
+    #rnum b { display: block; color: var(--ink); font-weight: 600; }
+    #rnum b.warn { color: var(--red); }
 
     /* hidden native audio */
     audio { display: none; }
 
-    /* ── Trace panel (pipeline decision log) ─────────────── */
-    #trace-btn {
-      background: none;
-      border: none;
-      color: var(--text-mute);
-      cursor: pointer;
-      font-family: var(--font-ui);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      padding: 0;
-    }
-    #trace-btn:hover { color: var(--gold); }
-    #trace-btn.open  { color: var(--gold); }
-    #trace-btn:disabled { color: var(--text-mute); opacity: 0.4; cursor: default; }
-
-    #trace-panel {
-      position: fixed;
-      top: 0; right: 0; bottom: 0;
-      width: 380px;
-      background: var(--sidebar);
-      border-left: 1px solid var(--border);
-      display: none;
-      flex-direction: column;
-      z-index: 10;
-    }
-    #trace-panel.show { display: flex; }
-
-    #trace-header {
-      padding: 24px 20px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    #trace-header .trace-title {
-      font-size: 10px;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-dim);
-    }
-    #trace-close {
-      background: none; border: none;
-      color: var(--text-mute);
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-    }
-    #trace-close:hover { color: var(--text); }
-
-    #trace-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 0;
-    }
-    #trace-list::-webkit-scrollbar { width: 3px; }
-    #trace-list::-webkit-scrollbar-track { background: transparent; }
-    #trace-list::-webkit-scrollbar-thumb { background: var(--border); }
-
-    .trace-event {
-      display: flex;
-      gap: 10px;
-      padding: 7px 20px;
-      font-size: 11px;
-      line-height: 1.55;
-    }
-    .trace-event .t-mark  { flex: none; width: 12px; text-align: center; }
-    .trace-event .t-body  { flex: 1; color: var(--text-dim); }
-    .trace-event .t-time  {
-      display: block;
-      font-size: 9px;
-      color: var(--text-mute);
-      letter-spacing: 0.06em;
-      margin-bottom: 1px;
-    }
-    .trace-event.ok    .t-mark { color: var(--gold); }
-    .trace-event.info  .t-mark { color: var(--text-mute); }
-    .trace-event.warn  .t-mark { color: var(--gold-dim); }
-    .trace-event.error .t-mark { color: var(--danger); }
-    .trace-event.warn  .t-body { color: var(--text); }
-    .trace-event.error .t-body { color: var(--text); }
-
-    #trace-empty {
-      padding: 20px;
-      color: var(--text-mute);
-      font-size: 11px;
-      line-height: 1.7;
-    }
-
     /* ── Loading overlay ──────────────────────────────────── */
     #loading-overlay {
       position: fixed; inset: 0;
-      background: rgba(12,12,12,0.85);
+      background: rgba(231,228,221,0.85);
       display: none;
       align-items: center;
       justify-content: center;
       font-size: 11px;
-      color: var(--text-dim);
-      letter-spacing: 0.1em;
+      color: var(--dim);
+      letter-spacing: .1em;
     }
     #loading-overlay.show { display: flex; }
+
+    /* subtle drag-over hint */
+    body.dragover::after {
+      content: "";
+      position: fixed; inset: 8px;
+      border: 2px dashed var(--green);
+      border-radius: 8px;
+      pointer-events: none;
+      z-index: 50;
+    }
   </style>
 </head>
 <body>
 
-<!-- ── Sidebar ── -->
-<aside id="sidebar">
-  <div id="sidebar-header">
-    <span>Noëtone</span>
-    Library
+<div id="app">
+  <!-- ── Masthead ── -->
+  <div id="mast">
+    <div class="word">Noëtone</div>
+    <div class="drop">…or drop a PDF, photo, or text file anywhere on this page</div>
+    <span id="upload-status"></span>
+    <button id="addbtn" onclick="triggerUpload()">＋ Add to shelf</button>
+    <input type="file" id="file-input" style="display:none" onchange="handleFileInput(event)">
   </div>
 
-  <div id="book-list">
-    <div id="no-books">Drop a file into<br>the inbox folder<br>to get started.</div>
-  </div>
+  <div id="body">
+    <!-- ── Shelf ── -->
+    <aside id="lib">
+      <div class="lhead">Shelf</div>
+      <div id="no-books">Drop a file into<br>the inbox folder<br>to get started.</div>
+      <div id="book-list"></div>
+    </aside>
 
-  <div id="sidebar-footer">
-    <div class="footer-label">API Usage (today)</div>
-    <div class="usage-row">
-      <span>OCR calls</span>
-      <span class="val" id="usage-ocr">—</span>
+    <!-- ── Reader ── -->
+    <div id="reader">
+      <div id="rtop">
+        <span class="side"></span>
+        <div class="mid">
+          <div id="book-title" class="empty">No book selected</div>
+          <div id="chapter-bar">
+            <span id="chapter-name"></span>
+            <button class="chapter-action" id="chapter-btn" onclick="toggleChapterInput()" title="Mark chapter start">+ chapter</button>
+            <input type="text" id="chapter-input" placeholder="Chapter title…" style="display:none"
+                   onkeydown="handleChapterKey(event)">
+          </div>
+        </div>
+        <span class="side" id="page-counter"></span>
+      </div>
+
+      <div id="book-area">
+        <div class="leaves" id="leaves">
+          <div class="leaf now" id="leaf-a">
+            <div class="pn" id="pn-a"></div>
+            <p class="empty" id="text-a">Select a book from the shelf.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="foot">
+        <div id="seek"><div class="fill" id="seek-fill"></div><div class="tick" id="seek-tick" style="display:none"></div></div>
+        <div id="status-msg"></div>
+        <div id="keys">
+          <button class="kb" id="prev-btn" onclick="prevPage()" title="Previous page (←)" disabled>‹ back</button>
+          <button class="kb play" id="play-btn" onclick="togglePlay()" title="Play / Pause (Space)" disabled>▷</button>
+          <button class="kb" id="next-btn" onclick="nextPage()" title="Next page (→)" disabled>ahead ›</button>
+          <select id="speed-select" onchange="setSpeed(this.value)">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1">1.0×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5" selected>1.5×</option>
+            <option value="1.75">1.75×</option>
+            <option value="2">2.0×</option>
+            <option value="2.5">2.5×</option>
+          </select>
+        </div>
+      </div>
     </div>
-    <div class="usage-row">
-      <span>TTS calls</span>
-      <span class="val" id="usage-tts">—</span>
-    </div>
-  </div>
-</aside>
 
-<!-- ── Main ── -->
-<main id="main">
-  <div id="topbar">
-    <div id="book-title" class="empty">No book selected</div>
-    <div style="display:flex; gap:18px; align-items:baseline;">
-      <button id="trace-btn" onclick="toggleTrace()" title="Pipeline decision log" disabled>trace</button>
-      <div id="page-counter"></div>
-    </div>
-  </div>
+    <!-- ── Trace drawer ── -->
+    <aside id="drawer"><div id="dwrap">
+      <div id="dhead">What happened</div>
+      <div id="devs">
+        <div id="trace-empty">No events yet.</div>
+      </div>
+    </div></aside>
 
-  <div id="chapter-bar">
-    <span id="chapter-name"></span>
-    <button class="chapter-action" id="chapter-btn" onclick="toggleChapterInput()" title="Mark chapter start">+ chapter</button>
-    <input type="text" id="chapter-input" placeholder="Chapter title…" style="display:none"
-           onkeydown="handleChapterKey(event)">
+    <!-- ── Icon rail ── -->
+    <nav id="rail">
+      <button class="rbtn" id="drawer-btn" onclick="toggleTrace()" title="What happened behind the scenes" disabled>≣</button>
+      <button class="rbtn" id="chapter-rail-btn" onclick="toggleChapterInput()" title="Chapters" disabled>¶</button>
+      <div id="rnum" title="API calls today">
+        <b id="usage-tts">—</b>voice
+        <b id="usage-ocr" style="margin-top:4px">—</b>pages
+      </div>
+    </nav>
   </div>
-
-  <div id="text-area">
-    <div id="page-text" class="empty">Select a book from the sidebar.</div>
-  </div>
-
-  <div id="controls">
-    <button class="ctrl-btn" id="prev-btn" onclick="prevPage()" title="Previous page (←)" disabled>&#8592;</button>
-    <button class="ctrl-btn" id="play-btn" onclick="togglePlay()" title="Play / Pause (Space)" disabled>&#9654;</button>
-    <button class="ctrl-btn" id="next-btn" onclick="nextPage()" title="Next page (→)" disabled>&#8594;</button>
-    <span id="status-msg"></span>
-    <select class="speed-select" id="speed-select" onchange="setSpeed(this.value)">
-      <option value="0.5">0.5×</option>
-      <option value="0.75">0.75×</option>
-      <option value="1">1.0×</option>
-      <option value="1.25">1.25×</option>
-      <option value="1.5" selected>1.5×</option>
-      <option value="1.75">1.75×</option>
-      <option value="2">2.0×</option>
-      <option value="2.5">2.5×</option>
-    </select>
-  </div>
-</main>
-
-<!-- ── Trace panel: what the pipeline decided, per book ── -->
-<aside id="trace-panel">
-  <div id="trace-header">
-    <span class="trace-title">Pipeline trace</span>
-    <button id="trace-close" onclick="toggleTrace()" title="Close">×</button>
-  </div>
-  <div id="trace-list">
-    <div id="trace-empty">No events yet.</div>
-  </div>
-</aside>
+</div>
 
 <audio id="audio-el"></audio>
 
@@ -538,6 +318,8 @@ const S = {
   // { id, lastPage, totalChars, pages: [[page_number, start, end], …] }
   batch: null,
   prefetch: null,   // { page, audioUrl, batch, fraction } — next batch's first page
+  spreadBatch: null,     // /batch route result for the current page — drives leaf layout
+  partnerCache: {},      // page_number -> raw_text, cleared on book switch
 };
 
 const audio = document.getElementById('audio-el');
@@ -565,6 +347,10 @@ window.addEventListener('DOMContentLoaded', () => {
   audio.addEventListener('timeupdate', syncPageToAudio);
 
   document.addEventListener('keydown', handleKey);
+
+  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragover'); });
+  document.addEventListener('dragleave', e => { if (e.target === document.body || e.relatedTarget === null) document.body.classList.remove('dragover'); });
+  document.addEventListener('drop', handleDrop);
 });
 
 // ── Books ──────────────────────────────────────────────────
@@ -581,21 +367,23 @@ function renderBookList() {
 
   if (!S.books.length) {
     noBooks.style.display = '';
+    list.innerHTML = '';
     return;
   }
   noBooks.style.display = 'none';
-
-  // rebuild without removing the noBooks div
-  [...list.querySelectorAll('.book-item')].forEach(el => el.remove());
+  list.innerHTML = '';
 
   S.books.forEach(b => {
     const div = document.createElement('div');
-    div.className = 'book-item' + (b.id === S.bookId ? ' active' : '');
+    div.className = 'spine' + (b.id === S.bookId ? ' on' : '');
     div.dataset.id = b.id;
     div.innerHTML = `
-      <button class="delete-btn" onclick="deleteBook(event,'${b.id}')">×</button>
-      <div class="book-title">${esc(b.title)}</div>
-      <div class="book-meta">p.${b.current_page || 1} / ${b.total_pages}</div>
+      <div class="edge"></div>
+      <div class="body-col">
+        <span class="t">${esc(b.title)}</span>
+        <span class="m">p.${b.current_page || 1} of ${b.total_pages}</span>
+      </div>
+      <button class="del" onclick="deleteBook(event,'${b.id}')" title="Remove">×</button>
     `;
     div.addEventListener('click', () => openBook(b.id));
     list.appendChild(div);
@@ -606,6 +394,7 @@ async function openBook(bookId) {
   if (S.bookId === bookId) return;
   stopAudio();
   S.bookId = bookId;
+  S.partnerCache = {};
   const book = S.books.find(b => b.id === bookId);
   S.bookTitle = book?.title || '';
   S.total = book?.total_pages || 1;
@@ -635,11 +424,12 @@ async function loadPage(pageNum) {
   S.page  = pageNum;
   S.total = data.total_pages || S.total;
   S.text  = data.raw_text || '';
+  S.partnerCache[pageNum] = S.text;
 
   // Save bookmark
   post(`/books/${S.bookId}/bookmark`, { page: pageNum });
 
-  renderReader();
+  await renderReader();
   loadChapter();
   loadUsage();
 }
@@ -651,8 +441,9 @@ async function showPage(pageNum) {
   if (!data) return;
   S.page = pageNum;
   S.text = data.raw_text || '';
+  S.partnerCache[pageNum] = S.text;
   post(`/books/${S.bookId}/bookmark`, { page: pageNum });
-  renderReader();
+  await renderReader();
   loadChapter();
 }
 
@@ -709,6 +500,7 @@ async function prevPage() {
 // Batch audio crosses page boundaries; keep the screen and the
 // bookmark following the voice. Reverse of the seek math, ~1/s.
 function syncPageToAudio() {
+  updateSeekBar();
   if (!S.batch || !audio.duration || audio.paused) return;
   const now = Date.now();
   if (now - _lastSyncCheck < 1000) return;
@@ -718,9 +510,15 @@ function syncPageToAudio() {
   const entry = S.batch.pages.find(([, start, end], i) =>
     charPos >= start && (charPos < end || i === S.batch.pages.length - 1));
   if (entry && entry[0] !== S.page) {
-    showPage(entry[0]);
+    showPage(entry[0]);   // re-renders the spread + ribbon for the new page
   }
   if (S.page >= S.batch.lastPage) maybePrefetch();
+}
+
+function updateSeekBar() {
+  const fill = document.getElementById('seek-fill');
+  if (!audio.duration) { fill.style.width = '0%'; return; }
+  fill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
 }
 
 // ── Audio fetch (design §5: server owns batch contents) ────
@@ -751,6 +549,7 @@ function applyAudio(url, batch, fraction) {
   audio.playbackRate = parseFloat(document.getElementById('speed-select').value);
   S.batch = batch;
   S.audioReady = true;
+  renderSeekTick();
   if (fraction > 0) seekToFraction(fraction);
 }
 
@@ -758,6 +557,22 @@ function seekToFraction(fraction) {
   const doSeek = () => { if (audio.duration) audio.currentTime = fraction * audio.duration; };
   if (audio.readyState >= 1) doSeek();
   else audio.addEventListener('loadedmetadata', doSeek, { once: true });
+}
+
+// One tick per batch page boundary (fraction char_offset_start/total_chars),
+// skipping the 0 boundary (start of the batch itself, not a meaningful mark).
+function renderSeekTick() {
+  const tick = document.getElementById('seek-tick');
+  if (!S.batch || S.batch.pages.length < 2 || !S.batch.totalChars) {
+    tick.style.display = 'none';
+    return;
+  }
+  const second = S.batch.pages[1];
+  const fraction = second[1] / S.batch.totalChars;
+  if (!fraction) { tick.style.display = 'none'; return; }
+  tick.style.left = `${fraction * 100}%`;
+  tick.title = `page ${second[0]} begins here`;
+  tick.style.display = '';
 }
 
 // Prefetch the NEXT BATCH's first page while the current batch plays.
@@ -768,6 +583,7 @@ async function maybePrefetch() {
   if (nextNum > S.total) return;
   if (S.prefetch && S.prefetch.page === nextNum) return;  // already fetching/fetched
   S.prefetch = { page: nextNum, audioUrl: null };          // in-flight marker
+  renderStatus();
 
   try {
     const result = await fetchPageAudio(nextNum);
@@ -777,6 +593,7 @@ async function maybePrefetch() {
     console.warn('[prefetch] failed:', e);
     S.prefetch = null;
   }
+  renderStatus();
 }
 
 // ── Audio ──────────────────────────────────────────────────
@@ -794,14 +611,20 @@ async function togglePlay() {
     return;
   }
 
-  // Fetch audio for the current page (synthesizes its batch if needed)
+  // Fetch audio for the current page (synthesizes its batch if needed).
+  // S.spreadBatch (from the read-only /batch route, already fetched for the
+  // spread render) previews the range even before synthesis confirms it.
   setPlayLoading(true);
-  setStatus('Generating audio…');
+  const anticipated = (S.spreadBatch && S.spreadBatch.pages.length > 1)
+    ? S.spreadBatch.pages.map(p => p[0])
+    : [S.page];
+  const plural = anticipated.length > 1 ? 's' : '';
+  setStatus(`making the recording for page${plural} ${pageRangeLabel(anticipated)}…`);
 
   try {
     const result = await fetchPageAudio(S.page);
     applyAudio(result.audioUrl, result.batch, result.fraction);
-    setStatus('');
+    renderStatus();
     audio.play();
   } catch (e) {
     setStatus('TTS error: ' + e.message);
@@ -817,12 +640,40 @@ function stopAudio() {
   audio.src = '';
   S.audioReady = false;
   S.batch = null;
+  S.prefetch = null;
   renderPlayBtn(false);
+  renderSeekTick();
+  updateSeekBar();
   setStatus('');
 }
 
 function setSpeed(val) {
   audio.playbackRate = parseFloat(val);
+}
+
+// Plain-English status derived from existing state — no new vocabulary.
+function pageRangeLabel(pages) {
+  const list = pages || (S.batch ? S.batch.pages.map(p => p[0]) : [S.page]);
+  if (list.length <= 1) return `${list[0] ?? S.page}`;
+  return `${list[0]}–${list[list.length - 1]}`;
+}
+
+function renderStatus() {
+  if (!S.audioReady) { setStatus(''); return; }
+  const readyLabel = (S.batch && S.batch.pages.length > 1)
+    ? `pages ${pageRangeLabel()} ready to hear`
+    : `page ${pageRangeLabel()} ready to hear`;
+  let msg = readyLabel;
+  if (S.prefetch) {
+    if (S.prefetch.audioUrl) {
+      const pfBatch = S.prefetch.batch;
+      const pfRange = pfBatch ? pageRangeLabel(pfBatch.pages.map(p => p[0])) : `${S.prefetch.page}`;
+      msg += ` · ${pfRange} on the way`;
+    } else {
+      msg += ` · ${S.prefetch.page} on the way`;
+    }
+  }
+  setStatus(msg);
 }
 
 // ── Chapters ───────────────────────────────────────────────
@@ -855,15 +706,15 @@ async function handleChapterKey(e) {
   }
 }
 
-// ── Trace panel ────────────────────────────────────────────
+// ── Trace drawer ───────────────────────────────────────────
 let _tracePoll = null;
 
 function toggleTrace() {
-  const panel = document.getElementById('trace-panel');
-  const btn   = document.getElementById('trace-btn');
-  const show  = !panel.classList.contains('show');
-  panel.classList.toggle('show', show);
-  btn.classList.toggle('open', show);
+  const app = document.getElementById('app');
+  const btn = document.getElementById('drawer-btn');
+  const show = !app.classList.contains('drawer-open');
+  app.classList.toggle('drawer-open', show);
+  btn.classList.toggle('on', show);
   if (show) {
     loadTrace();
     _tracePoll = setInterval(loadTrace, 3000);  // follow live processing
@@ -873,7 +724,6 @@ function toggleTrace() {
   }
 }
 
-const TRACE_MARKS = { ok: '✓', info: '·', warn: '↻', error: '×' };
 let _traceBusy = false;         // no overlapping polls (slow /trace fetch)
 let _traceRenderedFor = null;   // which book (and how many events) is drawn
 let _traceRenderedCount = 0;
@@ -888,7 +738,7 @@ async function loadTrace() {
     // Guard: user may have switched books while this fetch was in flight
     if (!events || forBook !== S.bookId) return;
 
-    const list  = document.getElementById('trace-list');
+    const list  = document.getElementById('devs');
     const empty = document.getElementById('trace-empty');
     empty.style.display = events.length ? 'none' : '';
 
@@ -904,7 +754,7 @@ async function loadTrace() {
                   _traceRenderedCount > 0;
     const fresh = grown ? events.slice(_traceRenderedCount) : events;
     if (!grown) {
-      [...list.querySelectorAll('.trace-event')].forEach(el => el.remove());
+      [...list.querySelectorAll('.tev')].forEach(el => el.remove());
     }
     // Only auto-follow if the reader was already at the bottom —
     // never yank them away from an older event they're reading.
@@ -913,12 +763,9 @@ async function loadTrace() {
 
     fresh.forEach(ev => {
       const div = document.createElement('div');
-      div.className = `trace-event ${ev.level}`;
+      div.className = `tev ${ev.level}`;
       const time = ev.ts ? new Date(ev.ts).toLocaleTimeString([], {hour12: false}) : '';
-      div.innerHTML = `
-        <span class="t-mark">${TRACE_MARKS[ev.level] || '·'}</span>
-        <span class="t-body"><span class="t-time">${time} · ${esc(ev.stage)}</span>${esc(ev.message)}</span>
-      `;
+      div.innerHTML = `<span class="tt">${time}</span>${esc(ev.message)}`;
       list.appendChild(div);
     });
     _traceRenderedFor = forBook;
@@ -940,14 +787,51 @@ async function loadUsage() {
   // OCR: Gemini 2.5 Flash free tier = 500 RPD. Warn at 80% (400).
   const ocrCount = usage['gemini_ocr'] || 0;
   ocrEl.textContent = ocrCount;
-  ocrEl.className   = 'val' + (ocrCount > 400 ? ' warn' : '');
+  ocrEl.className   = ocrCount > 400 ? 'warn' : '';
 
   // TTS: both models combined = 20 RPD total. Warn at 80% (16).
   const ttsCount = Object.entries(usage)
     .filter(([k]) => k.includes('tts'))
     .reduce((sum, [, v]) => sum + v, 0);
-  ttsEl.textContent = ttsCount;
-  ttsEl.className   = 'val' + (ttsCount > 16 ? ' warn' : '');
+  ttsEl.textContent = `${ttsCount}/20`;
+  ttsEl.className   = ttsCount > 16 ? 'warn' : '';
+}
+
+// ── Upload ─────────────────────────────────────────────────
+function triggerUpload() {
+  document.getElementById('file-input').click();
+}
+
+function handleFileInput(e) {
+  const file = e.target.files[0];
+  e.target.value = '';   // allow re-selecting the same filename later
+  if (file) uploadFile(file);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.body.classList.remove('dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) uploadFile(file);
+}
+
+async function uploadFile(file) {
+  const status = document.getElementById('upload-status');
+  status.textContent = 'adding…';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/upload', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      status.textContent = data.error || `upload failed (${res.status})`;
+      return;
+    }
+    status.textContent = "added — it'll appear on the shelf shortly";
+    setTimeout(() => { if (status.textContent.startsWith('added')) status.textContent = ''; }, 6000);
+  } catch (err) {
+    status.textContent = 'upload failed — ' + err.message;
+  }
 }
 
 // ── Keyboard ───────────────────────────────────────────────
@@ -958,43 +842,102 @@ function handleKey(e) {
   if (e.key === 'ArrowLeft')  { e.preventDefault(); prevPage(); }
 }
 
+// ── Spread (two-leaf book render) ───────────────────────────
+// Fetches the batch membership for the current page (read-only route) and
+// renders 1–2 leaves: current + next page in its batch, or prev + current
+// if current is the batch's last page. Falls back to a single leaf when
+// there's no batch (batch:null) or it's a single-page batch.
+async function renderSpread() {
+  const data = await get(`/books/${S.bookId}/pages/${S.page}/batch`);
+  S.spreadBatch = data ? data.batch : null;
+
+  let partnerNum = null;
+  let order = 'current-first';   // 'current-first' | 'partner-first'
+
+  if (S.spreadBatch && S.spreadBatch.pages.length > 1) {
+    const pages = S.spreadBatch.pages.map(p => p[0]);
+    if (S.page === S.spreadBatch.last_page) {
+      // current is last in batch → show PREVIOUS + current
+      const idx = pages.indexOf(S.page);
+      partnerNum = pages[idx - 1] ?? null;
+      order = 'partner-first';
+    } else {
+      const idx = pages.indexOf(S.page);
+      partnerNum = pages[idx + 1] ?? null;
+      order = 'current-first';
+    }
+  }
+
+  let partnerText = null;
+  if (partnerNum) {
+    if (S.partnerCache[partnerNum] !== undefined) {
+      partnerText = S.partnerCache[partnerNum];
+    } else {
+      const pdata = await get(`/books/${S.bookId}/pages/${partnerNum}`);
+      partnerText = pdata ? (pdata.raw_text || '') : '';
+      S.partnerCache[partnerNum] = partnerText;
+    }
+  }
+
+  const leaves = document.getElementById('leaves');
+  const currentLeaf = leafHtml(S.page, S.text, true);
+  if (!partnerNum) {
+    leaves.innerHTML = currentLeaf;
+    return;
+  }
+  const partnerLeaf = leafHtml(partnerNum, partnerText, false);
+  leaves.innerHTML = order === 'current-first'
+    ? currentLeaf + partnerLeaf
+    : partnerLeaf + currentLeaf;
+}
+
+function leafHtml(pageNum, text, isCurrent) {
+  const cls = 'leaf' + (isCurrent ? ' now' : '');
+  const ribbon = isCurrent ? '<div class="ribbon" title="the voice is here"></div>' : '';
+  const body = text
+    ? `<p>${esc(text)}</p>`
+    : `<p class="empty">No text on this page.</p>`;
+  return `<div class="${cls}">${ribbon}<div class="pn">${pageNum}</div>${body}</div>`;
+}
+
 // ── Render ─────────────────────────────────────────────────
-function renderReader() {
+async function renderReader() {
   document.getElementById('book-title').textContent = S.bookTitle;
   document.getElementById('book-title').classList.remove('empty');
   document.getElementById('page-counter').textContent = `${S.page} / ${S.total}`;
-  document.getElementById('page-text').textContent = S.text;
-  document.getElementById('page-text').classList.remove('empty');
   document.getElementById('prev-btn').disabled = S.page <= 1;
   document.getElementById('next-btn').disabled = S.page >= S.total;
   document.getElementById('play-btn').disabled = false;
-  document.getElementById('trace-btn').disabled = false;
+  document.getElementById('drawer-btn').disabled = false;
+  document.getElementById('chapter-rail-btn').disabled = false;
+  await renderSpread();
 }
 
 function resetReader() {
   document.getElementById('book-title').textContent = 'No book selected';
   document.getElementById('book-title').classList.add('empty');
   document.getElementById('page-counter').textContent = '';
-  document.getElementById('page-text').textContent = 'Select a book from the sidebar.';
-  document.getElementById('page-text').classList.add('empty');
+  document.getElementById('leaves').innerHTML =
+    '<div class="leaf now"><div class="pn"></div><p class="empty">Select a book from the shelf.</p></div>';
   document.getElementById('prev-btn').disabled = true;
   document.getElementById('next-btn').disabled = true;
   document.getElementById('play-btn').disabled = true;
   document.getElementById('chapter-name').textContent = '';
-  document.getElementById('trace-btn').disabled = true;
-  if (_tracePoll) toggleTrace();   // close the panel — no book to trace
+  document.getElementById('drawer-btn').disabled = true;
+  document.getElementById('chapter-rail-btn').disabled = true;
+  if (_tracePoll) toggleTrace();   // close the drawer — no book to trace
 }
 
 function renderPlayBtn(playing) {
   const btn = document.getElementById('play-btn');
-  btn.innerHTML = playing ? '&#9646;&#9646;' : '&#9654;';
+  btn.textContent = playing ? '❚❚' : '▷';
   btn.classList.remove('loading');
 }
 
 function setPlayLoading(on) {
   const btn = document.getElementById('play-btn');
   btn.classList.toggle('loading', on);
-  if (on) btn.innerHTML = '…';
+  if (on) btn.textContent = '…';
 }
 
 function setStatus(msg) {
