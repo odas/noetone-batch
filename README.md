@@ -12,7 +12,7 @@ Built for people with a growing reading backlog and shrinking screen time: resea
 
 - **Reads almost anything.** Digital PDFs, scanned PDFs, photos of pages (`.jpg`/`.png`), plain text, and Markdown.
 - **Genuinely good on hard inputs.** Gemini OCR handles messy scans and *handwriting* far better than free read-aloud tools.
-- **Drop-folder workflow.** Put a file in the `inbox/` folder and it's picked up and processed automatically — no menus, no config per file.
+- **Drop-folder workflow.** Put a file in the `inbox/` folder — or drop it straight onto the app page, or use the "＋ Add to shelf" button — and it's picked up and processed automatically, no menus, no config per file.
 - **A calm, low-stimulation reader.** Muted dark interface where only the text is bright. Play/pause, speed control, bookmark, and resume-where-you-left-off.
 - **Stretches the free tier.** Several pages are packed into each voice call (batched TTS), which roughly triples how much listening a day's quota buys.
 - **Shows its work.** A **trace** panel in the reader displays the pipeline's decision log per book — which OCR path it chose, what it retried and why, which voice model answered, when audio was confirmed. Reliability you can watch, not just trust.

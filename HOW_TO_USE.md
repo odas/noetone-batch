@@ -6,9 +6,9 @@ A short guide to living with the app day to day. (For installation, see [README.
 
 ## The one thing to remember
 
-**Drop a file into the `inbox/` folder. That's the whole workflow.**
+**Drop a file anywhere on the app page — or into the `inbox/` folder. That's the whole workflow.**
 
-Noëtone watches that folder. Anything you put in is picked up automatically, turned into a listenable title, and shown in the sidebar. There's no "import" button and nothing to configure per file — the friction is meant to be zero.
+Noëtone watches that folder, and the page itself now takes drops too (there's also a "＋ Add to shelf" button in the top bar). Anything you add is picked up automatically, turned into a listenable title, and shown on the shelf. Nothing to configure per file — the friction is meant to be zero.
 
 Supported files: `.pdf`, `.jpg`, `.jpeg`, `.png`, `.txt`, `.md`.
 
