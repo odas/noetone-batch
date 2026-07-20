@@ -23,7 +23,7 @@ declares what it OWNS and what it does NOT own.
 | Inbox folder watching | `watcher.py` | No OCR/DB/retry logic here |
 | UI (single-page player) | `templates/index.html` | |
 | Current state, known issues, doc debt | `docs/STATUS.md` | |
-| Past bugs + why fixes look the way they do | `fixes.md` | Check before "fixing" resilience code |
+| Past bugs + why fixes look the way they do | `docs/FIXES.md` | Check before "fixing" resilience code |
 | Project history, old folders, why it exists | `docs/PROVENANCE.md` | |
 
 **Source of truth:** THIS folder (`noetone-batch`) — the only Noëtone folder
@@ -39,7 +39,7 @@ Any design note, decision record, or status assessment produced during a
 session gets written into this repo's `docs/` before the session ends.
 (`DESIGN_tts_batching.md` spent a month lost because it was saved loose in
 `~/research/`; `POSITIONING.md` spent a month "lost" because its name didn't
-say what it was — it's `docs/honest-pitch.md` now. Name docs by contents.)
+say what it was — it's `docs/HONEST-PITCH.md` now. Name docs by contents.)
 
 ## Invariants — do not break these
 
@@ -72,7 +72,7 @@ Before declaring any feature or fix complete:
 
 1. **`docs/STATUS.md`** — always update: what changed, new known issues,
    bump the "Last updated" date.
-2. **`fixes.md`** — add an entry for any bug fixed (what broke, why, the fix).
+2. **`docs/FIXES.md`** — add an entry for any bug fixed (what broke, why, the fix).
 3. **`README.md`** — only if setup steps, features, or limits changed.
 4. **`HOW_TO_USE.md`** — only if the day-to-day workflow changed.
 5. **Commit** the change (see below).

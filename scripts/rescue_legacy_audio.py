@@ -12,12 +12,12 @@ WHAT IT DOES:
       Inventories all old books with on-disk .wav audio, groups same-book
       variants across sources (UAT re-ingests of the same title), verifies
       pagination alignment by comparing page text, and writes
-      docs/legacy-audio-rescue-report.md. Nothing is modified.
+      docs/journey/legacy-audio-rescue-report.md. Nothing is modified.
   --apply
       After OD approves the report: backs up reader.db, imports each group
       (book + pages from the old DB's text, audio files copied in,
       pages.audio_path set), deletes the 15-page Sphere excerpt, and writes
-      docs/legacy-audio-map.md. Old folders are NEVER modified.
+      docs/journey/legacy-audio-map.md. Old folders are NEVER modified.
 
 RULES (decided 2026-07-05, see docs/PROVENANCE.md):
   • Gemini .wav only — gTTS .mp3 pages are skipped (they re-synthesize
@@ -66,8 +66,8 @@ SOURCES = [
      "audio": Path("/Users/od/research/P-noetone_old/tts-reader/audio")},
 ]
 
-REPORT_PATH = REPO / "docs" / "legacy-audio-rescue-report.md"
-MAP_PATH    = REPO / "docs" / "legacy-audio-map.md"
+REPORT_PATH = REPO / "docs" / "journey" / "legacy-audio-rescue-report.md"
+MAP_PATH    = REPO / "docs" / "journey" / "legacy-audio-map.md"
 BACKUP_DIR  = REPO / "backups"
 
 SIMILARITY_THRESHOLD = 0.90   # normalized page-text match to allow stitching
