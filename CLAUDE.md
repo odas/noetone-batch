@@ -26,9 +26,12 @@ declares what it OWNS and what it does NOT own.
 | Past bugs + why fixes look the way they do | `fixes.md` | Check before "fixing" resilience code |
 | Project history, old folders, why it exists | `docs/PROVENANCE.md` | |
 
-**Source of truth:** THIS folder (`noetone-batch`). Two older folders exist —
-`~/dev/noetone-old` (the stale GitHub clone) and `~/research/P-noetone_old`
-(messy notes archive). Never treat their code or status claims as current,
+**Source of truth:** THIS folder (`noetone-batch`) — the only Noëtone folder
+on disk. The two older folders (`~/dev/noetone-old`, `~/research/P-noetone_old`)
+were trashed 2026-07-05 after salvage and are gone (Trash since emptied —
+confirmed 2026-07-20). What remains elsewhere: the stale pre-batching GitHub
+repo `odas/noetone` and the clean public snapshot `odas/noetone-batch`
+(pushed 2026-07-19). Never treat old-repo code or status claims as current,
 even if a file there says it's recent — see `docs/PROVENANCE.md`.
 
 **Decisions made in chat must land on disk — in `docs/`, not loose files.**
