@@ -25,6 +25,30 @@ No bugs fixed this session; positioning/docs work recorded in
 
 ---
 
+## Session 19 July 2026 — 8-angle code review before the public GitHub push
+*(entry added 2026-07-20 — these fixes were recorded only in STATUS at the
+time, but they're real bug history and belong here. Commit `5b27a7b`.)*
+
+**Trace panel froze on big books** — `get_trace` kept the OLDEST 500 events,
+so a long ingest pinned the panel to ancient history. ✅ FIXED — keeps the
+newest; limit lives in `config.TRACE_EVENT_LIMIT`.
+
+**Backfill was all-or-nothing** — a single live event erased a legacy book's
+reconstructed history. ✅ FIXED — prefix-merge when live events lack an
+ingest stage.
+
+**Trace-panel JS races** — stale-book render race, overlapping 3s polls
+(slow `/trace` fetch), full DOM rebuild every poll, forced scroll-to-bottom
+while reading. ✅ FIXED — poll-busy guard, current-book check, incremental
+render, scroll position preserved.
+
+Smaller, same night: "pages 1–0 saved" quota wording · index added on
+`trace_events(book_id, id)` · `batch_label` built once. Invariants
+re-verified clean by the review: circuit breaker quota-only, no gTTS on
+blips, no SQL outside db.py, batch rules intact.
+
+---
+
 ## Session 18 July 2026 — Text contrast floor (Kanz media prep)
 
 **Unreadable tertiary text** — `--text-mute: #333` on the `#0c0c0c` background
@@ -108,7 +132,7 @@ deliberately (digital PDFs ingest instantly via pdfplumber; scanned PDFs are sma
 **Frontend blob URL leak** — `URL.createObjectURL` results were never revoked.
 ✅ FIXED — revoked on stop and on source replacement.
 
-**`classify_api_error` string-`details` crash (project brief R0)**
+**`classify_api_error` string-`details` crash (the June project brief's "R0" — that brief was lost with the old folders, 2026-07-05; status tracked here)**
 ✅ CONFIRMED FIXED — done by OD outside chat (isinstance guard + 5xx range
 broadened); verified in code review 11 June. No further change needed; the
 residual handoff error was 7a above, not a classification gap.
@@ -124,9 +148,12 @@ response shape, the race under real threads, endpoint contract, migration agains
 a reconstruction of the live schema). NOT yet verified on the real machine:
 migration against actual `reader.db` (back up first), real Gemini responses,
 browser playback feel. See `DESIGN_tts_batching.md` §10.1.
+**Update 2026-07-20:** all three since verified the strongest way available —
+the migration ran against the live `reader.db`, and real Gemini synthesis +
+browser playback have been the daily driver for weeks.
 
 ### Explicitly NOT touched (separate track, unchanged)
-File-upload button · host/port (README still says 5000, app runs 5003) ·
+File-upload button · host/port (README port fixed 2026-07-05; app runs 5003) ·
 tablet/mobile layout · `RPM_DELAY = 0` comment/value mismatch · OCR-side
 duplicate guard · Kokoro/M4B/fidelity modes.
 
@@ -143,7 +170,11 @@ in ocr.py — the Gemini client just hangs waiting for a response that never com
 Add a per-page delay (e.g. 12s) to stay under 5 RPM proactively.
 **Files:** ocr.py only.
 **Do NOT change:** watcher.py, app.py, db.py, index.html.
-**Status:** ✅ FIXED — `_ocr_with_retry()` + circuit breaker in pipeline.py. Per-page RPM delay in config.py.
+**Status:** ✅ FIXED — `_ocr_with_retry()` + circuit breaker in pipeline.py.
+(Note 2026-07-20: the "per-page RPM delay" half is inert — `RPM_DELAY = 0` in
+config.py while its comment claims it "keeps you under 15 RPM". Protection is
+reactive: retry with the server's suggested delay. Comment/value mismatch
+still open, tracked in the 11-June "Explicitly NOT touched" list.)
 
 ---
 
@@ -191,7 +222,12 @@ User has to watch the terminal to know something is happening.
 **Fix:** Insert a placeholder book entry with status="processing" at ingest start.
 Show "Processing… (3/9 pages)" in sidebar. Replace with real entry on completion.
 **Files:** watcher.py, db.py (add status column), index.html.
-**Status:** Tracked as State Identifier in project brief Section 10a — post-MVP next release.
+**Status (2026-07-20):** partly delivered by the trace panel (2026-07-19) —
+the book row is inserted at ingest start and per-page OCR events stream into
+the trace drawer, so progress is watchable live. Residual: no inline
+"Processing… (3/9)" counter on the sidebar row itself. (The "State
+Identifier / Section 10a" reference pointed at the June project brief, lost
+with the old folders — tracked here now.)
 
 ### No way to rename a book
 Title derived from filename only. No in-app rename.
@@ -201,10 +237,14 @@ Title derived from filename only. No in-app rename.
 **Status:** Pending decision — safe to implement when ready.
 
 ### Polling is dumb
-/books polls every 8s and /api/usage every 30s unconditionally.
+/books polls every 8s and /api/usage every 30s unconditionally; since 07-19
+the trace drawer adds a 3s poll while open (its overlapping-poll and
+stale-render races were fixed in the 07-19 review — the remaining complaint
+is just unconditional polling).
 **Fix (later):** Server-Sent Events or a processing flag to poll fast only during ingest.
 **Files:** index.html, app.py.
-**Status:** Noted in project brief Section 11 (Technical Debt). Not blocking.
+**Status:** Tracked in `docs/STATUS.md` known issues (the June project brief
+that held "Section 11" is lost). Not blocking.
 
 ---
 
@@ -427,6 +467,10 @@ filename gives no hint of actual book content location.
 **Fix (later):** When page offset is implemented, rename cached files to
 match real page numbers. Or add a simple index.txt in each audio/ subfolder
 mapping filename → book page number → reader page number.
+**Updated 2026-07-20:** batching made per-page filenames legacy-only — new
+audio is stored as `batch_NNNN` files; `page_NNNN.wav` names exist only for
+pre-batching/rescued audio. Any filename→page mapping idea now goes through
+the DB's page↔batch offsets, not filenames.
 
 ### Direct .wav playback from Finder is already possible
 User can take any .wav from audio/<book_id>/ and play it directly.
@@ -451,11 +495,15 @@ A 264-page scanned PDF would silently burn OCR quota and take hours.
 A text-native one is instant and free. Same drop action, wildly different outcomes.
 **Fix:** Show in sidebar during ingest — "Processing (text)" or "Processing (OCR)".
 After ingest, show on book entry — small indicator: "pdfplumber" vs "Gemini OCR".
+**Status (2026-07-20):** mostly delivered by the trace panel — classification
+is emitted as trace events ("text layer found → extracting locally, zero API
+calls" vs the scanned counterpart) and `ocr_engine` is stored on the book row
+(what actually ran, not what was requested). Residual: no compact indicator
+on the sidebar entry itself; you must open the trace.
 **User guidance (docs/tooltip):** When downloading PDFs, prefer text-native versions.
 Usually labelled "PDF" vs "Scanned PDF" on publisher sites. Text-native is
 selectable text — if you can highlight words in Preview/Acrobat, it's text-native.
 **Files:** watcher.py (emit status), index.html (display status).
-**Status:** Tracked as State Identifier in project brief Section 10a — post-MVP next release.
 
 
 ### Large scanned books hit OCR quota and slow ingest significantly
@@ -685,9 +733,10 @@ Watcher thread started at Flask startup with hardcoded engine="gemini".
 New files dropped after toggling still use Gemini.
 **Resolution:** OCR toggle removed entirely — shelved permanently. Toggle was
 misleading on two levels (not sent to backend; pdfplumber used regardless for
-text-native PDFs). Replaced with State Identifier (tracked in project brief
-Section 10a). Engine selection will return as a meaningful choice at upload
-time in Phase 2 Upload UI.
+text-native PDFs). Replaced by the trace panel (shipped 2026-07-19 — the
+"State Identifier" idea from the lost June brief, delivered). Engine
+selection returns as a meaningful choice at upload time — see the
+upload-button item in `docs/honest-pitch.md` §4.
 
 
 ### UAT finding: Tesseract handles diacritics in scanned Indian English text
@@ -713,9 +762,15 @@ Use this to guide recommendations to user and eventual smart engine selection in
 | JPG single page      | untested  | ✅ Good       | TBD |
 | Multi-column layout  | ⚠️ known weakness | ✅ Better | Gemini |
 | Non-Latin script     | ⚠️ needs language model | ✅ Better | Gemini |
-| Quota cost           | Free, unlimited | 20 RPD free tier | Tesseract for bulk |
-| Speed                | Fast, local | 13s/page + RPM wait | Tesseract for large books |
+| Quota cost           | Free, unlimited | 500 RPD free tier (3.1 Flash-Lite) | Tesseract for bulk still safest |
+| Speed                | Fast, local | ~13s/page (RPM_DELAY=0 — no proactive wait; 429s retried) | Tesseract for large books |
 | Prose textbook (text-native) | ✅ Good | N/A | pdfplumber confirmed |
+
+**Note 2026-07-20:** the bulk recommendation below was written when the OCR
+model was believed to have 20 RPD; at the real 500 RPD (3.1 Flash-Lite) a
+300-page scanned book fits in one day's quota. The Tesseract-first advice may
+still stand on speed/quota-thrift grounds — OD's call to revisit, not a
+silent flip.
 
 **Emerging recommendation:**
 - Large scanned books (>20 pages): Tesseract first, Gemini for problem pages
