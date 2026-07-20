@@ -84,6 +84,34 @@ def get_page(book_id, page_num):
     return jsonify({**page, "current_bookmark": bookmark})
 
 
+@app.route("/books/<book_id>/pages/<int:page_num>/batch")
+def get_page_batch(book_id, page_num):
+    """
+    Read-only batch membership for a page — used by the reader to render
+    the two-leaf spread (partner page = next/prev page in the same batch).
+    Does NOT assign batches or synthesize; a page with no batch yet just
+    reports {"batch": None}.
+    """
+    page = db.get_page(book_id, page_num)
+    if not page:
+        return jsonify({"error": "Page not found"}), 404
+
+    batch = db.get_batch_for_page(book_id, page_num)
+    if not batch:
+        return jsonify({"batch": None})
+
+    pages = db.get_batch_pages(batch["id"])
+    boundaries = [[p["page_number"], p["char_offset_start"], p["char_offset_end"]]
+                  for p in pages]
+    return jsonify({"batch": {
+        "id":          batch["id"],
+        "status":      batch["status"],
+        "total_chars": batch["total_chars"],
+        "pages":       boundaries,
+        "last_page":   boundaries[-1][0] if boundaries else page_num,
+    }})
+
+
 # ── Bookmarks API ─────────────────────────────────────────────────────────────
 
 @app.route("/books/<book_id>/bookmark", methods=["POST"])
