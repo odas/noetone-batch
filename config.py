@@ -99,6 +99,7 @@ OCR_PROMPTS = {
     ),
     "textbook": (
         "Perform high-fidelity OCR on this page. "
+        "If you see diagrams or comics try to describe them in your own words so a listener can understand them. "
         "Preserve all text including code blocks, equations, and technical terms "
         "exactly as printed. Output plain text only."
     ),
@@ -134,7 +135,14 @@ OCR_PROMPTS = {
         "Preserve paragraph breaks. Output plain text only."
     ),
 }
-DEFAULT_OCR_PROMPT = "novel"           # key into OCR_PROMPTS dict above
+DEFAULT_OCR_PROMPT = "textbook"           # key into OCR_PROMPTS dict above
+
+# Force Gemini OCR even when a PDF has a perfectly good text layer.
+# Why you'd want that: pdfplumber extraction is free but literal — the
+# instructable OCR prompts (figures described, comics narrated, equations
+# in words) only apply on the Gemini path. Flip to True for a book whose
+# *pictures* matter, then back to False: every page costs 1 OCR call.
+FORCE_OCR_ON_PDF = False
 
 # ── TTS ───────────────────────────────────────────────────────────────────────
 # Update model names here — and ONLY here — when Gemini changes them.

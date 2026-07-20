@@ -449,12 +449,19 @@ def ingest(
 
     # ── PDF ───────────────────────────────────────────────────────────────────
     if suffix == ".pdf":
-        page_texts = ocr.extract_from_pdf(path, engine=engine)
+        # FORCE_OCR_ON_PDF skips the text-layer probe so even digital PDFs
+        # get the instructable OCR prompts (figures described, comics
+        # narrated) instead of pdfplumber's literal extraction.
+        if config.FORCE_OCR_ON_PDF:
+            page_texts = None
+        else:
+            page_texts = ocr.extract_from_pdf(path, engine=engine)
 
         # Text-native PDF — fast path, no API calls.
         # Store "pdfplumber" explicitly — not the requested engine — because
         # pdfplumber did the actual work regardless of what engine was passed.
         # This shows correctly in logs and in future UI state identifiers.
+
         if page_texts is not None:
             db.insert_book(book_id, title, path, ocr_engine="pdfplumber")
             db.add_trace(book_id, "ingest",
@@ -470,7 +477,6 @@ def ingest(
             log.info("[ingest] ✅ '%s' (text-native) — %d page(s)", title, len(page_texts))
             return {"book_id": book_id, "title": title,
                     "pages": len(page_texts), "duplicate": False}
-
         # Scanned PDF — page by page with circuit breaker
         total   = ocr.get_pdf_page_count(path)
         circuit = CircuitBreaker(name="gemini_ocr")
@@ -478,10 +484,13 @@ def ingest(
 
         # Create the book row NOW — pages appear in sidebar as they arrive
         db.insert_book(book_id, title, path, ocr_engine=engine)
+        classified = ("OCR forced by config (FORCE_OCR_ON_PDF) — text-layer "
+                      "probe skipped"
+                      if config.FORCE_OCR_ON_PDF else
+                      "probed with pdfplumber: no text layer. Classified scanned")
         db.add_trace(book_id, "ingest",
-                     f"File received: {path.name} — probed with pdfplumber: "
-                     f"no text layer. Classified scanned → {total} pages, "
-                     f"OCR engine: {engine}", "info")
+                     f"File received: {path.name} — {classified} → {total} "
+                     f"pages, OCR engine: {engine}", "info")
         db.save_bookmark(book_id, 1)
         log.info("[ingest] Book row created | id=%s", book_id)   # always log id at creation
 
