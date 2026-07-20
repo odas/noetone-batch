@@ -16,16 +16,19 @@ Supported files: `.pdf`, `.jpg`, `.jpeg`, `.png`, `.txt`, `.md`.
 
 ## Listening
 
-1. Click a title in the left sidebar to open it.
-2. Press **Play** (the round button) or hit the **spacebar**.
+1. Click a title on the shelf (left side) to open it. The reader shows the
+   current page and its batch-partner side by side, like an open book — both
+   pages of one recording, ready together. The red ribbon marks where the
+   voice is.
+2. Press **▷** or hit the **spacebar**.
 3. Move around:
    - `←` / `→` arrows — previous / next page
    - **Speed dropdown** — 0.5× up to 2.5×
    - The app **saves your place automatically**; reopen any time and continue.
 4. **Chapters:** click **+ chapter** to mark the current page as the start of a chapter and give it a name. Useful for long books.
-5. **Trace:** click **trace** (top right) to open the book's decision log — how the file was classified, every retry and why, which voice model answered, when the audio was confirmed. Handy when a book is mid-processing and you want to see what it's doing; it updates live while open.
+5. **Trace:** click **≣** on the right-edge rail to slide open the book's decision log — how the file was classified, every retry and why, which voice model answered, when the audio was confirmed. Handy when a book is mid-processing and you want to see what it's doing; it updates live while open.
 
-The reader is intentionally calm — dark, muted, with the text as the brightest thing on screen. It's built not to over-stimulate.
+The reader is intentionally calm — quiet paper-and-ink tones, with the text as the clearest thing on screen. It's built not to over-stimulate.
 
 ---
 
@@ -34,8 +37,11 @@ The reader is intentionally calm — dark, muted, with the text as the brightest
 **Match the OCR prompt to your material.** In `config.py`, set `DEFAULT_OCR_PROMPT` to the closest fit:
 
 - `novel` — prose, stories, general books
-- `textbook` — keeps code blocks, equations, technical terms
+- `research` — papers and technical docs, *for listening*: figures come back as spoken descriptions ("The figure shows…"), equations in words, citations and headers skipped
+- `textbook` — keeps code blocks, equations, technical terms verbatim (verify-by-eye material)
 - `handwritten` — your own notes and handwritten pages
+
+(For scanned PDFs the app currently always uses `DEFAULT_OCR_PROMPT`, so flip that setting before dropping the file, and flip it back after.)
 
 **Headers, footers, and page numbers.** By default these *are* read aloud, which helps you keep track of where you are in a physical book. If you find them annoying, add this line to your chosen prompt in `config.py`:
 
@@ -56,7 +62,7 @@ The reader is intentionally calm — dark, muted, with the text as the brightest
 
 ## Watching your daily usage
 
-The bottom-left of the sidebar shows today's **OCR** and **TTS** call counts, and turns amber as you approach the free-tier limits. Limits reset at **midnight Pacific Time**.
+The bottom of the right-edge rail shows today's **voice** and **pages** (TTS and OCR) call counts, and turns red as you approach the free-tier limits. Limits reset at **midnight Pacific Time**.
 
 ---
 

@@ -13,7 +13,7 @@ Built for people with a growing reading backlog and shrinking screen time: resea
 - **Reads almost anything.** Digital PDFs, scanned PDFs, photos of pages (`.jpg`/`.png`), plain text, and Markdown.
 - **Genuinely good on hard inputs.** Gemini OCR handles messy scans and *handwriting* far better than free read-aloud tools.
 - **Drop-folder workflow.** Put a file in the `inbox/` folder — or drop it straight onto the app page, or use the "＋ Add to shelf" button — and it's picked up and processed automatically, no menus, no config per file.
-- **A calm, low-stimulation reader.** Muted dark interface where only the text is bright. Play/pause, speed control, bookmark, and resume-where-you-left-off.
+- **A calm, low-stimulation reader.** Quiet paper-and-ink interface — an open-book spread showing the two pages of each recording together, with the text as the clearest thing on screen. Play/pause, speed control, bookmark, and resume-where-you-left-off.
 - **Stretches the free tier.** Several pages are packed into each voice call (batched TTS), which roughly triples how much listening a day's quota buys.
 - **Shows its work.** A **trace** panel in the reader displays the pipeline's decision log per book — which OCR path it chose, what it retried and why, which voice model answered, when audio was confirmed. Reliability you can watch, not just trust.
 - **You own the output.** Audio is cached as standard `.wav`/`.mp3` files in the `audio/` folder.
@@ -78,7 +78,7 @@ That's it. The first run creates the `inbox/`, `audio/`, and database files for 
 ## Your first audiobook
 
 1. With the app running, drop a file (PDF, image, `.txt`, or `.md`) into the **`inbox/`** folder.
-2. Within a few seconds it appears in the sidebar. (Scanned PDFs take longer — see the note on speed below.)
+2. Within a few seconds it appears on the shelf. (Scanned PDFs take longer — see the note on speed below.)
 3. Click it, then press **Play** (or the spacebar). Use `←` / `→` to move between pages and the dropdown to change speed.
 4. Close the app and come back later — it remembers where you stopped.
 
