@@ -4,6 +4,7 @@ app.py — Flask application entry point.
 
 import logging
 import logging.handlers
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,6 +12,7 @@ load_dotenv()   # must run before any module reads GEMINI_API_KEY
 
 
 from flask import Flask, jsonify, render_template, request, send_file, make_response
+from werkzeug.utils import secure_filename
 
 import config
 import db
@@ -150,6 +152,43 @@ def add_chapter(book_id):
 def delete_chapter(chapter_id):
     db.delete_chapter(chapter_id)
     return jsonify({"ok": True})
+
+
+# ── Upload ────────────────────────────────────────────────────────────────────
+
+@app.route("/upload", methods=["POST"])
+def upload():
+    """
+    POST multipart/form-data, field "file" → drop it into inbox/ for the
+    existing watcher to pick up. No pipeline/watcher logic here — this
+    route only validates and places the file; ingestion is unchanged.
+
+    Atomic appear: save to inbox_tmp/ then os.replace() into inbox/ (same
+    filesystem) so the watcher never sees a half-written file.
+    """
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify({"error": "No file provided"}), 400
+
+    name = secure_filename(file.filename)
+    suffix = Path(name).suffix.lower()
+    if not name or suffix not in pipeline.SUPPORTED:
+        supported = ", ".join(sorted(pipeline.SUPPORTED))
+        return jsonify({"error": f"Unsupported file type — allowed: {supported}"}), 400
+
+    if (config.INBOX_DIR / name).exists() or (config.INBOX_DIR / "done" / name).exists():
+        return jsonify({
+            "error": "already in the inbox — rename the file if it's a different document"
+        }), 409
+
+    tmp_dir = config.BASE_DIR / "inbox_tmp"
+    tmp_dir.mkdir(exist_ok=True)
+    tmp_path = tmp_dir / name
+    file.save(tmp_path)
+    os.replace(tmp_path, config.INBOX_DIR / name)
+
+    log.info("[upload] %s → inbox/", name)
+    return jsonify({"ok": True, "name": name})
 
 
 # ── Manual ingest (debug mode only) ──────────────────────────────────────────
