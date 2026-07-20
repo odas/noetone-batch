@@ -1,7 +1,27 @@
 # Fixes & Improvements Backlog
 
-Last updated: 18 July 2026
+Last updated: 20 July 2026
 Rule: Understand the system fully before changing anything. Fix real issues, not symptoms.
+
+---
+
+## Session 20 July 2026 — Real-usage review re-prioritized three existing items (no code)
+
+OD's honest read of daily use ("am I actually improving my reading
+experience?") promoted three backlog items already tracked below — friction
+has moved from "facing the document" to inside the app. Post-Kanz build queue:
+
+1. **In-browser upload button** — tracked below under "Explicitly NOT touched"
+   and the Phase 2 Upload UI note (OCR-toggle resolution). Design intent: the
+   button just drops the file into `inbox/`, so the watcher pipeline stays
+   untouched.
+2. **±15s skip + visible scrubber** — the Priority 0 "replay/scrubber" entry
+   below; batching (11 June) already did the hard part (fraction seek exists).
+3. **Library grouping for jpg-per-page scans** — the "JPG batch input — each
+   file becomes a separate book" entry below (ZIP approach recommended there).
+
+No bugs fixed this session; positioning/docs work recorded in
+`docs/STATUS.md` 07-20 entry.
 
 ---
 
