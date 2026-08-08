@@ -43,7 +43,15 @@ say what it was — it's `docs/HONEST-PITCH.md` now. Name docs by contents.)
 
 ## Start of session — check for stale workarounds
 
-Before starting new work, run `git status --short`. If anything is uncommitted:
+Before starting new work, run **both** of these — `docs/` is a separate nested
+repo, so the root `git status` cannot see it:
+
+```
+git status --short
+git -C docs status --short
+```
+
+If anything is uncommitted in either:
 - Check whether `docs/STATUS.md` or `docs/FIXES.md` describes it as temporary
   ("restore after", "workaround", "uncommitted demo state", etc.) — if so, tell
   OD what's still outstanding before doing anything else. Don't silently
