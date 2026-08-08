@@ -41,6 +41,19 @@ session gets written into this repo's `docs/` before the session ends.
 `~/research/`; `POSITIONING.md` spent a month "lost" because its name didn't
 say what it was — it's `docs/HONEST-PITCH.md` now. Name docs by contents.)
 
+## Start of session — check for stale workarounds
+
+Before starting new work, run `git status --short`. If anything is uncommitted:
+- Check whether `docs/STATUS.md` or `docs/FIXES.md` describes it as temporary
+  ("restore after", "workaround", "uncommitted demo state", etc.) — if so, tell
+  OD what's still outstanding before doing anything else. Don't silently
+  restore it and don't silently leave it either; she decides.
+- If it's uncommitted and NOT documented as temporary anywhere, say so too —
+  an undocumented uncommitted change is its own flag, not a fine default.
+(Added 2026-08-08: a `GEMINI_TTS_MODELS`/`DEFAULT_OCR_PROMPT` demo-night flip
+sat uncommitted in `config.py` for 18 days, correctly documented as temporary
+in STATUS.md the day it happened, never checked again by any later session.)
+
 ## Invariants — do not break these
 
 - **Circuit breaker is quota-only.** Transient/network errors must never open it.
